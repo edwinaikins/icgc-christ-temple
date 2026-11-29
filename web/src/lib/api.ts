@@ -1,6 +1,6 @@
 import type { ContactMessage, SiteContent } from '../../../shared/types';
 
-/** CMS base URL, e.g. https://cms.christtemple.org — empty means "no backend". */
+/** CMS base URL, e.g. https://cms.solictemple.org — empty means "no backend". */
 export const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') || '';
 export const hasBackend = API_URL.length > 0;
 

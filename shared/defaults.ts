@@ -7,7 +7,7 @@ import type { SiteContent } from './types';
  */
 export const defaults: SiteContent = {
   settings: {
-    churchName: 'Christ Temple',
+    churchName: 'Solic Temple',
     parentName: 'International Central Gospel Church',
     shortTag: 'ICGC · Accra',
     logo: '/logo.png',
@@ -17,7 +17,7 @@ export const defaults: SiteContent = {
 
   hero: {
     badge: 'International Central Gospel Church',
-    title: 'Christ Temple',
+    title: 'Solic Temple',
     slogan: 'Raising Leaders. Shaping Vision.',
     description:
       'A house of God on Teshie Bush Road, Accra — committed to making the lives of our people better than before they came to church, and to influencing society through Christ in our homes, workplaces and schools.',
@@ -78,7 +78,7 @@ export const defaults: SiteContent = {
       description: 'With around 180 adults attending, the church moved into the Baden Powell Memorial Hall — home for a decade.' },
     { id: 't3', year: '1988', title: 'Raising Leaders', icon: 'GraduationCap',
       description: 'A ministerial institute was founded — today Central University — alongside the Central Aid scholarship scheme.' },
-    { id: 't4', year: 'Today', title: 'Christ Temple', icon: 'Globe',
+    { id: 't4', year: 'Today', title: 'Solic Temple', icon: 'Globe',
       description: 'Part of a family of churches planted across Ghana and beyond, worshipping on Teshie Bush Road.' },
   ],
 
@@ -133,7 +133,7 @@ export const defaults: SiteContent = {
   },
 
   contact: {
-    address: ['ICGC Christ Temple', 'Teshie Bush Road, Accra, Ghana'],
+    address: ['ICGC Solic Temple', 'Teshie Bush Road, Accra, Ghana'],
     postal: ['P.O. Box AN 7933', 'Accra-North, Ghana'],
     phones: ['+233 552 010 444', '+233 552 010 333'],
     email: 'icgc@centralgospel.com',

@@ -23,7 +23,7 @@ export default function Login({ onLogin }: { onLogin: (token: string, user: User
       <div className="absolute inset-0 bg-[linear-gradient(to_right,#10241A_1px,transparent_1px),linear-gradient(to_bottom,#10241A_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_50%_50%_at_50%_50%,#000_60%,transparent_100%)] opacity-40" />
       <form onSubmit={submit} className="relative card w-full max-w-sm p-8 border-gold/30 shadow-[0_10px_60px_rgba(0,0,0,0.8)]">
         <img src="/logo.png" alt="ICGC" className="w-20 h-20 object-contain mx-auto mb-4 drop-shadow-[0_0_20px_rgba(212,175,55,0.3)]" />
-        <h1 className="font-display text-xl font-black uppercase text-center text-white tracking-wider">Christ Temple</h1>
+        <h1 className="font-display text-xl font-black uppercase text-center text-white tracking-wider">Solic Temple</h1>
         <p className="text-center text-[10px] font-black uppercase tracking-[0.25em] text-gold mb-8">Content Manager</p>
         <div className="space-y-4">
           <div><label className="label" htmlFor="email">Email</label>

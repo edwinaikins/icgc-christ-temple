@@ -1,6 +1,6 @@
-# ICGC Christ Temple — website + CMS
+# ICGC Solic Temple — website + CMS
 
-The new site for International Central Gospel Church, Christ Temple
+The new site for International Central Gospel Church, Solic Temple
 (ct.centralgospel.com), in the De Elites style, plus a content management system
 so the church office can update it without a developer.
 
@@ -102,7 +102,7 @@ to `main` redeploys them.
 ### 1. CMS project (deploy this first)
 
 1. Vercel → **Add New → Project** → import `edwinaikins/icgc-christ-temple`.
-2. **Project name:** e.g. `christ-temple-cms` · **Root Directory:** `cms` · Framework is picked up from `cms/vercel.json`.
+2. **Project name:** e.g. `solic-temple-cms` · **Root Directory:** `cms` · Framework is picked up from `cms/vercel.json`.
    Leave **"Include files outside the root directory"** on, since the CMS imports `../shared`.
 3. Before the first deploy, add the **Environment Variables**:
    | Name | Value |
@@ -125,7 +125,7 @@ Check it's up: `https://<cms-project>.vercel.app/api/health/db` → `{"ok":true}
 ### 2. Website project
 
 1. **Add New → Project** → import the same repo again.
-2. **Project name:** e.g. `christ-temple` · **Root Directory:** `web` · Framework: Vite.
+2. **Project name:** e.g. `solic-temple-web` · **Root Directory:** `web` · Framework: Vite.
    Keep "Include files outside the root directory" on.
 3. **Environment Variable:** `VITE_API_URL=https://<cms-project>.vercel.app` (no trailing slash).
 4. Deploy. If the website's URL differs from what you put in the CMS's `CORS_ORIGINS`, update that

@@ -9,7 +9,7 @@
 export type IconName = string;
 
 export interface Settings {
-  churchName: string;        // "Christ Temple"
+  churchName: string;        // "Solic Temple"
   parentName: string;        // "International Central Gospel Church"
   shortTag: string;          // "ICGC · Accra"
   logo: string;              // URL

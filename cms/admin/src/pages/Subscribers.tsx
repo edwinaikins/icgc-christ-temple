@@ -15,7 +15,7 @@ export default function Subscribers() {
   const exportCsv = async () => {
     try {
       const blob = await api<Blob>('/admin/subscribers.csv');
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'christ-temple-subscribers.csv'; a.click();
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'solic-temple-subscribers.csv'; a.click();
       URL.revokeObjectURL(a.href);
     } catch (e) { toast('error', (e as Error).message); }
   };

@@ -240,7 +240,7 @@ admin.get('/subscribers', h(async (_req, res) => {
 admin.get('/subscribers.csv', h(async (_req, res) => {
   const { rows } = await db().query('SELECT email, created_at FROM newsletter_subscribers ORDER BY created_at');
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="christ-temple-subscribers.csv"');
+  res.setHeader('Content-Disposition', 'attachment; filename="solic-temple-subscribers.csv"');
   res.send('email,subscribed_at\n' + rows.map((r) => `${r.email},${new Date(r.created_at).toISOString()}`).join('\n'));
 }));
 admin.delete('/subscribers/:id', h(async (req, res) => {

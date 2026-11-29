@@ -10,7 +10,7 @@ export default function NextSteps() {
     <section id="next-steps" className="py-24 bg-[#071510] border-y border-line relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-6">
         <SectionHeader center eyebrow="Get Involved" title="Next Steps"
-          description="Resources to help you grow, connect and be part of what God is doing at Christ Temple." />
+          description="Resources to help you grow, connect and be part of what God is doing at Solic Temple." />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {resources.map((r, i) => (
             <Reveal key={r.id} delay={(i % 3) * 0.08}>

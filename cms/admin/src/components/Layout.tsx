@@ -42,7 +42,7 @@ export default function Layout({ user, onLogout, children }: { user: User; onLog
     <nav className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-4 py-5 border-b border-line">
         <img src="/logo.png" alt="" className="w-10 h-10 object-contain" />
-        <div><div className="font-display font-black text-sm uppercase tracking-widest text-white">Christ Temple</div>
+        <div><div className="font-display font-black text-sm uppercase tracking-widest text-white">Solic Temple</div>
           <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-gold">Content Manager</div></div>
       </div>
       <div className="flex-1 overflow-y-auto px-2 py-3">
@@ -78,7 +78,7 @@ export default function Layout({ user, onLogout, children }: { user: User; onLog
         <header className="lg:hidden sticky top-0 z-30 flex items-center gap-3 px-4 py-3 bg-ink/95 backdrop-blur border-b border-line">
           <button className="icon-btn" onClick={() => setOpen(true)} aria-label="Menu"><Menu className="w-5 h-5" /></button>
           <img src="/logo.png" alt="" className="w-7 h-7 object-contain" />
-          <span className="font-display font-black text-sm uppercase tracking-widest">Christ Temple CMS</span>
+          <span className="font-display font-black text-sm uppercase tracking-widest">Solic Temple CMS</span>
         </header>
         <main className="p-5 sm:p-8 max-w-5xl">{children}</main>
       </div>

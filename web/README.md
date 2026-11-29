@@ -1,4 +1,4 @@
-# ICGC Christ Temple — Website (frontend)
+# ICGC Solic Temple — Website (frontend)
 
 React 19 + Vite 6 + Tailwind CSS v4 + Motion, styled after the De Elites Family site
 and recoloured in the ICGC brand (emerald green `#0C5A34` + gold `#D4AF37`, sampled
