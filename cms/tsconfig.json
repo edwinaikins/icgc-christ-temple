@@ -1,29 +1,17 @@
 {
+  // Server + Vercel function. Vercel compiles api/index.ts with these settings,
+  // so it must emit CommonJS (this package has no "type": "module").
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "jsx": "react-jsx",
+    "lib": ["ES2022"],
+    "module": "commonjs",
+    "moduleResolution": "node10",
+    "esModuleInterop": true,
     "strict": true,
     "skipLibCheck": true,
-    "isolatedModules": true,
-    "esModuleInterop": true,
-    "noEmit": true,
-    "types": [
-      "node",
-      "vite/client"
-    ]
+    "resolveJsonModule": true,
+    "types": ["node"],
+    "noEmit": true
   },
-  "include": [
-    "vite.config.mts",
-    "server",
-    "admin",
-    "api",
-    "../shared"
-  ]
+  "include": ["server", "api", "../shared"]
 }
