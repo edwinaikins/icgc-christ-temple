@@ -1,0 +1,46 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@700;800;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Montserrat", sans-serif;
+
+  /* ICGC brand — sampled from the official logo */
+  --color-gold: #D4AF37;
+  --color-gold-dark: #AA820A;
+  --color-emerald: #0C5A34;
+  --color-emerald-light: #13804A;
+  --color-ink: #050E09;      /* page background (near-black green) */
+  --color-card: #0B1A12;     /* card surface */
+  --color-deep: #030906;     /* footer */
+  --color-line: #15291E;     /* borders */
+}
+
+html { scroll-behavior: smooth; }
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #050E09; }
+::-webkit-scrollbar-thumb { background: #1A3326; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #D4AF37; }
+
+.gold-glow { box-shadow: 0 0 15px rgba(212, 175, 55, 0.15); }
+.gold-glow-hover:hover { box-shadow: 0 0 25px rgba(212, 175, 55, 0.35); }
+.gold-text-glow { text-shadow: 0 0 8px rgba(212, 175, 55, 0.35); }
+.emerald-glow { box-shadow: 0 0 40px rgba(19, 128, 74, 0.25); }
+
+.text-gold-gradient {
+  background-image: linear-gradient(90deg, #D4AF37, #F5D76E, #AA820A);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes live-ping {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+  70% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+.live-dot {
+  width: 8px; height: 8px; border-radius: 9999px; background: #ef4444;
+  animation: live-ping 1.6s infinite; display: inline-block; flex-shrink: 0;
+}

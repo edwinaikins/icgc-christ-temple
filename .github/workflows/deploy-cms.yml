@@ -1,0 +1,63 @@
+name: Deploy CMS to Ubicloud VM
+
+on:
+  push:
+    branches: [main]
+    paths: ['cms/**', 'shared/**', 'deploy/**', '.github/workflows/deploy-cms.yml']
+  workflow_dispatch: {}
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cms
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: cms/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npm run lint
+
+      - name: Build admin dashboard + server bundle
+        run: npm run build
+
+      - name: Install deploy SSH key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.VM_SSH_PRIVATE_KEY }}
+
+      - name: Trust VM host key
+        run: mkdir -p ~/.ssh && ssh-keyscan -H "${{ secrets.VM_HOST }}" >> ~/.ssh/known_hosts
+
+      # Only the built output + package files are needed on the VM.
+      # Excluded files on the VM (.env, node_modules) are left alone by --delete.
+      # Uploads live outside the app folder entirely.
+      - name: Sync build to the VM
+        run: |
+          rsync -avz --delete \
+            --include 'dist/***' --include 'package.json' --include 'package-lock.json' --exclude '*' \
+            ./ "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:${{ secrets.CMS_APP_DIR }}/"
+
+      - name: Install production deps & restart
+        env:
+          VM: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+          DIR: ${{ secrets.CMS_APP_DIR }}
+        run: |
+          ssh "$VM" "
+            set -e
+            export XDG_RUNTIME_DIR=/run/user/\$(id -u)
+            cd '$DIR'
+            npm ci --omit=dev
+            systemctl --user restart icgc-ct-cms
+            sleep 3
+            curl -sf http://127.0.0.1:3100/api/health
+          "

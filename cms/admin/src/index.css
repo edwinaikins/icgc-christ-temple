@@ -1,0 +1,42 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@700;800;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Montserrat", sans-serif;
+  --color-gold: #D4AF37;
+  --color-gold-dark: #AA820A;
+  --color-emerald: #0C5A34;
+  --color-emerald-light: #13804A;
+  --color-ink: #050E09;
+  --color-card: #0B1A12;
+  --color-panel: #08140E;
+  --color-line: #1A3326;
+}
+
+body { background: #050E09; color: #e5e7eb; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #050E09; }
+::-webkit-scrollbar-thumb { background: #1A3326; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #D4AF37; }
+
+.input {
+  width: 100%; background: #050E09; border: 1px solid #1A3326; border-radius: 6px;
+  padding: 10px 12px; font-size: 14px; color: #fff; transition: border-color .15s, box-shadow .15s;
+}
+.input:focus { outline: none; border-color: #D4AF37; box-shadow: 0 0 0 3px rgba(212,175,55,.12); }
+.input::placeholder { color: #4b5563; }
+.label { display: block; font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #9ca3af; margin-bottom: 6px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 16px; border-radius: 6px;
+  font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; transition: all .15s; cursor: pointer; white-space: nowrap; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-gold { background: linear-gradient(90deg,#D4AF37,#AA820A); color: #000; }
+.btn-gold:hover:not(:disabled) { box-shadow: 0 0 20px rgba(212,175,55,.4); }
+.btn-ghost { background: #0B1A12; border: 1px solid #1A3326; color: #d1d5db; }
+.btn-ghost:hover:not(:disabled) { border-color: #D4AF37; color: #D4AF37; }
+.btn-danger { background: transparent; border: 1px solid rgba(239,68,68,.35); color: #f87171; }
+.btn-danger:hover:not(:disabled) { background: rgba(239,68,68,.1); }
+.icon-btn { padding: 7px; border-radius: 6px; color: #9ca3af; transition: all .15s; cursor: pointer; }
+.icon-btn:hover:not(:disabled) { background: #0B1A12; color: #D4AF37; }
+.icon-btn:disabled { opacity: .3; cursor: not-allowed; }
+.card { background: #0B1A12; border: 1px solid #1A3326; border-radius: 10px; }
