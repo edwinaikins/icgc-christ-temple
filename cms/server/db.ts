@@ -19,15 +19,19 @@ function poolConfig(databaseUrl: string): pg.PoolConfig {
     password: decodeURIComponent(url.password),
     database: url.pathname.replace(/^\//, '') || 'postgres',
     ssl: isLocal || url.searchParams.get('sslmode') === 'disable' ? undefined : { rejectUnauthorized: false },
-    max: 10,
+    // Serverless functions each hold their own pool, so keep it small there.
+    max: process.env.VERCEL ? 2 : 10,
+    idleTimeoutMillis: 10_000,
   };
 }
 
 let pool: pg.Pool | null = null;
 export function db(): pg.Pool {
   if (pool) return pool;
-  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set.');
-  pool = new Pool(poolConfig(process.env.DATABASE_URL));
+  // Vercel's Neon/Postgres integrations expose POSTGRES_URL; accept either.
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!url) throw new Error('DATABASE_URL (or POSTGRES_URL) is not set.');
+  pool = new Pool(poolConfig(url));
   pool.on('error', (err) => console.error('[db] pool error:', err));
   return pool;
 }
@@ -37,7 +41,14 @@ export const SECTIONS = Object.keys(defaults) as (keyof typeof defaults)[];
 export type Section = (typeof SECTIONS)[number];
 export const isSection = (s: string): s is Section => (SECTIONS as string[]).includes(s);
 
-export async function initDb() {
+let ready: Promise<void> | null = null;
+/** Runs setup once per process/instance; later calls reuse the same promise. */
+export function ensureDb() {
+  ready ??= initDb().catch((err) => { ready = null; throw err; });
+  return ready;
+}
+
+async function initDb() {
   const q = db();
   await q.query(`
     CREATE TABLE IF NOT EXISTS cms_sections (
@@ -65,6 +76,11 @@ export async function initDb() {
       is_read    BOOLEAN NOT NULL DEFAULT false,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS rate_limits (
+      key TEXT NOT NULL,
+      at  TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS rate_limits_key_at ON rate_limits (key, at);
     CREATE TABLE IF NOT EXISTS newsletter_subscribers (
       id         SERIAL PRIMARY KEY,
       email      TEXT UNIQUE NOT NULL,
@@ -73,12 +89,12 @@ export async function initDb() {
   `);
 
   // Seed any missing section with the built-in defaults (never overwrites).
-  for (const s of SECTIONS) {
-    await q.query(
-      `INSERT INTO cms_sections (section, data, updated_by) VALUES ($1, $2, 'seed') ON CONFLICT (section) DO NOTHING`,
-      [s, JSON.stringify(defaults[s])],
-    );
-  }
+  await q.query(
+    `INSERT INTO cms_sections (section, data, updated_by)
+     SELECT key, value, 'seed' FROM jsonb_each($1::jsonb)
+     ON CONFLICT (section) DO NOTHING`,
+    [JSON.stringify(defaults)],
+  );
 
   // First boot: create the initial admin from env, if no users exist.
   const { rows } = await q.query('SELECT count(*)::int AS n FROM admin_users');

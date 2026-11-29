@@ -5,11 +5,46 @@ import { useToast } from './Toast';
 
 export interface MediaFile { url: string; name: string; size: number; modified?: string }
 
+const MAX_SIDE = 2400;        // px — plenty for full-width hero banners
+const MAX_BYTES = 4 * 1024 * 1024; // server limit (Vercel caps requests at 4.5 MB)
+
+/**
+ * Shrinks big photos in the browser before upload: longest side to 2400px,
+ * re-encoded as WebP. Keeps uploads under Vercel's request limit and makes
+ * the website faster on mobile data. GIFs are left alone (animation).
+ */
+export async function prepareImage(file: File): Promise<File> {
+  if (file.type === 'image/gif' || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+  if (scale === 1 && file.size < 1.5 * 1024 * 1024) { bmp.close(); return file; }
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  for (const q of [0.85, 0.75, 0.6]) {
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/webp', q));
+    if (blob && blob.size <= MAX_BYTES) {
+      if (blob.size >= file.size && file.size <= MAX_BYTES) return file; // original was already smaller
+      return new File([blob], file.name.replace(/\.\w+$/, '') + '.webp', { type: 'image/webp' });
+    }
+  }
+  return file;
+}
+
 export async function uploadFiles(files: FileList | File[]): Promise<MediaFile[]> {
-  const fd = new FormData();
-  Array.from(files).forEach((f) => fd.append('files', f));
-  const r = await api<{ files: MediaFile[] }>('/admin/media', { method: 'POST', body: fd });
-  return r.files;
+  const prepared = await Promise.all(Array.from(files).map(prepareImage));
+  const tooBig = prepared.find((f) => f.size > MAX_BYTES);
+  if (tooBig) throw new Error(`${tooBig.name} is too large (GIFs must be under 4 MB).`);
+  const out: MediaFile[] = [];
+  // Upload in small batches so each request stays under the size limit.
+  for (let i = 0; i < prepared.length; i++) {
+    const fd = new FormData();
+    fd.append('files', prepared[i]);
+    const r = await api<{ files: MediaFile[] }>('/admin/media', { method: 'POST', body: fd });
+    out.push(...r.files);
+  }
+  return out;
 }
 
 /** Modal: pick an existing uploaded image or upload a new one. */

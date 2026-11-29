@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import type { NextFunction, Request, Response } from 'express';
+import { db } from './db';
 
 export interface AuthUser { id: number; email: string; name: string; role: 'admin' | 'editor' }
 export type AuthedRequest = Request & { user: AuthUser };
@@ -30,20 +31,26 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction) {
   next();
 }
 
-/** Tiny in-memory rate limiter (per IP + bucket). Fine for a single Node process. */
-const hits = new Map<string, number[]>();
+/**
+ * Rate limiter backed by Postgres, so it holds across serverless instances.
+ * Counts hits per (bucket, IP) in a sliding window.
+ */
 export function rateLimit(bucket: string, max: number, windowMs: number) {
-  return (req: Request, res: Response, next: NextFunction) => {
-    const key = `${bucket}:${req.ip}`;
-    const now = Date.now();
-    const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
-    if (recent.length >= max) {
-      res.setHeader('Retry-After', Math.ceil(windowMs / 1000));
-      return res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
-    }
-    recent.push(now);
-    hits.set(key, recent);
-    next();
+  return async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const key = `${bucket}:${req.ip ?? 'unknown'}`;
+      const { rows } = await db().query(
+        `WITH ins AS (INSERT INTO rate_limits (key) VALUES ($1))
+         SELECT count(*)::int AS n FROM rate_limits WHERE key = $1 AND at > now() - make_interval(secs => $2)`,
+        [key, windowMs / 1000],
+      );
+      // Occasional cleanup of old rows.
+      if (Math.random() < 0.02) db().query(`DELETE FROM rate_limits WHERE at < now() - interval '1 day'`).catch(() => {});
+      if (rows[0].n >= max) {
+        res.setHeader('Retry-After', Math.ceil(windowMs / 1000));
+        return res.status(429).json({ error: 'Too many attempts. Please wait a few minutes and try again.' });
+      }
+      next();
+    } catch (err) { next(err); }
   };
 }
-setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (v.every((t) => now - t > 3600e3)) hits.delete(k); }, 600e3).unref();

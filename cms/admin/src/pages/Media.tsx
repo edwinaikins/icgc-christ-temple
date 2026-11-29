@@ -32,7 +32,7 @@ export default function Media() {
 
   return (
     <>
-      <PageHeader title="Media Library" description="Images uploaded for the website: logos, banners and event photos. JPG, PNG, WebP or GIF, up to 8 MB each."
+      <PageHeader title="Media Library" description="Images uploaded for the website: logos, banners and event photos. JPG, PNG, WebP or GIF. Large photos are resized automatically before upload."
         actions={<button className="btn btn-gold" onClick={() => input.current?.click()} disabled={busy}>{busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4" />} Upload images</button>} />
       <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => { upload(e.target.files); e.target.value = ''; }} />
       <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}

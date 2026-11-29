@@ -5,20 +5,19 @@ The new site for International Central Gospel Church, Christ Temple
 so the church office can update it without a developer.
 
 ```
-web/      Public website: React 19 + Vite + Tailwind v4 + Motion. Deploys to Vercel.
-cms/      CMS: Express + Postgres API, with a React admin dashboard served by the same server.
-          Deploys to the Ubicloud VM (same setup as De Elites).
+web/      Public website: React 19 + Vite + Tailwind v4 + Motion.          → Vercel project #1
+cms/      CMS: Express API (Vercel serverless function) + React admin.  → Vercel project #2
+          Postgres (Neon) for content, Vercel Blob for images.
 shared/   Content model (types.ts) + built-in default content (defaults.ts), used by both.
-deploy/   systemd service, nginx config and one-time VM setup script for the CMS.
 ```
 
 ## How it fits together
 
 ```
- Visitors ──► web (Vercel) ──GET /api/site───────► cms (VM :3100) ──► Postgres
-                          ──POST /api/contact────►
+ Visitors ──► web (Vercel) ──GET /api/site───────► cms (Vercel function) ──► Postgres (Neon)
+                          ──POST /api/contact────►                      └─► Vercel Blob (images)
                           ──POST /api/newsletter─►
- Church office ──► cms admin dashboard (https://<cms-domain>/) ──► same API
+ Church office ──► cms admin dashboard (https://<cms-project>.vercel.app/) ──► same API
 ```
 
 - The website loads all content in one request (`GET /api/site`) and falls back to
@@ -28,7 +27,8 @@ deploy/   systemd service, nginx config and one-time VM setup script for the CMS
 
 ## Local development
 
-You need Node 20 and a Postgres database.
+You need Node 20 and a Postgres database. Locally, images are saved to `cms/uploads/`
+instead of Vercel Blob.
 
 ```bash
 # 1. CMS
@@ -59,7 +59,9 @@ Sign in at the CMS domain root. Everything on the homepage is editable:
 Also:
 - **Messages**: the "Write To Us" inbox, with read/unread, reply by email and delete. Optional email alerts via SMTP.
 - **Subscribers**: newsletter sign-ups, with search, delete and CSV export.
-- **Media Library**: drag-and-drop image uploads (JPG/PNG/WebP/GIF, 8 MB max), reusable from any image field.
+- **Media Library**: drag-and-drop image uploads (JPG/PNG/WebP/GIF), reusable from any image field. Large photos
+  are resized in the browser (longest side 2400px, WebP) before upload, which keeps them under Vercel's
+  4.5 MB request limit and makes the site faster on mobile data.
 - **Users**: *Administrators* manage users; *Editors* manage content, messages and subscribers.
 - **My Account**: change password.
 
@@ -79,7 +81,7 @@ Public (CORS-restricted to `CORS_ORIGINS`):
 | POST | `/api/contact` | `{ name, email, phone?, subject, message }`. Rate limited 5 per 10 min per IP, with a honeypot field |
 | POST | `/api/newsletter` | `{ email }` |
 | GET | `/api/health`, `/api/health/db` | Health checks |
-| GET | `/uploads/…` | Uploaded images |
+| GET | `/uploads/…` | Uploaded images (local dev only; on Vercel images have Blob CDN URLs) |
 
 Admin (Bearer JWT from `POST /api/auth/login`, valid 12 h; login rate limited 10 per 15 min):
 `GET /api/auth/me` · `POST /api/auth/change-password` ·
@@ -88,41 +90,56 @@ Admin (Bearer JWT from `POST /api/auth/login`, valid 12 h; login rate limited 10
 `GET /api/admin/subscribers` · `GET /api/admin/subscribers.csv` · `DELETE /api/admin/subscribers/:id` ·
 `GET|POST /api/admin/users` · `PATCH|DELETE /api/admin/users/:id` (admins only)
 
-Database tables are created automatically on boot: `cms_sections` (one JSONB row per
-section), `admin_users`, `contact_messages`, `newsletter_subscribers`.
+Database tables are created automatically on the first request: `cms_sections` (one JSONB
+row per section), `admin_users`, `contact_messages`, `newsletter_subscribers`, `rate_limits`.
+Rate limits live in Postgres so they hold across serverless instances.
 
-## Deploying
+## Deploying to Vercel
 
-### CMS → Ubicloud VM
+The repo deploys as **two Vercel projects**, both importing this same GitHub repo. Every push
+to `main` redeploys them.
 
-It runs beside De Elites on the same VM, on port 3100, behind its own nginx `server_name`.
+### 1. CMS project (deploy this first)
 
-1. **Create a database** for it (e.g. `icgc_ct`) on your Postgres.
-2. **Pick a domain** for the CMS (e.g. `cms.<church-domain>`) and point an A record at the VM.
-3. **On the VM**, clone this repo and run the setup script:
-   ```bash
-   export CMS_DOMAIN="cms.example.org"
-   export DATABASE_URL="postgresql://…/icgc_ct?sslmode=require"
-   export ADMIN_EMAIL="you@example.com" ADMIN_PASSWORD="temporary-strong-password"
-   export CORS_ORIGINS="https://ct.centralgospel.com,https://<project>.vercel.app"
-   ./deploy/setup-vm.sh
-   sudo certbot --nginx -d "$CMS_DOMAIN"
-   ```
-   It generates `JWT_SECRET` for you. Uploads are stored in `~/apps/icgc-ct-uploads`, outside the deploy folder.
-4. **Add GitHub Actions secrets** to this repo (Settings → Secrets and variables → Actions):
-   `VM_SSH_PRIVATE_KEY`, `VM_HOST`, `VM_USER` (same values as De Elites) and
-   `CMS_APP_DIR` = `/home/<user>/apps/icgc-ct-cms`.
-5. **Push to `main`** (or run the *Deploy CMS* workflow). It type-checks, builds, syncs and restarts.
-   Only changes under `cms/`, `shared/` or `deploy/` trigger it.
-6. Sign in, change your password, then remove `ADMIN_PASSWORD` from `~/apps/icgc-ct-cms/.env`.
+1. Vercel → **Add New → Project** → import `edwinaikins/icgc-christ-temple`.
+2. **Project name:** e.g. `christ-temple-cms` · **Root Directory:** `cms` · Framework is picked up from `cms/vercel.json`.
+   Leave **"Include files outside the root directory"** on, since the CMS imports `../shared`.
+3. Before the first deploy, add the **Environment Variables**:
+   | Name | Value |
+   |---|---|
+   | `JWT_SECRET` | a long random string (see `cms/.env.example`) |
+   | `ADMIN_EMAIL` | your email |
+   | `ADMIN_PASSWORD` | a strong temporary password |
+   | `CORS_ORIGINS` | `https://<web-project>.vercel.app,https://ct.centralgospel.com` |
+   | `SMTP_*`, `NOTIFY_EMAIL` | optional, for email alerts on new messages |
+4. Deploy. Then open the project's **Storage** tab:
+   - **Create Database → Neon (Postgres)** and connect it to the project. This sets `POSTGRES_URL`.
+   - **Create → Blob** and connect it. This sets `BLOB_READ_WRITE_TOKEN`.
+5. **Redeploy** so the function picks up the new variables (Deployments → ⋯ → Redeploy).
+6. Open `https://<cms-project>.vercel.app`, sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`, change your
+   password under **My Account**, then delete `ADMIN_PASSWORD` from the Vercel env vars.
+   The first request creates the tables and loads the current site content.
 
-Logs: `journalctl --user -u icgc-ct-cms -f`
+Check it's up: `https://<cms-project>.vercel.app/api/health/db` → `{"ok":true}`
 
-### Website → Vercel
+### 2. Website project
 
-Import the repo in Vercel with:
-- **Root Directory:** `web` (keep "Include files outside the root directory" on, since `shared/` is used)
-- **Framework:** Vite
-- **Environment variable:** `VITE_API_URL=https://<cms-domain>`
+1. **Add New → Project** → import the same repo again.
+2. **Project name:** e.g. `christ-temple` · **Root Directory:** `web` · Framework: Vite.
+   Keep "Include files outside the root directory" on.
+3. **Environment Variable:** `VITE_API_URL=https://<cms-project>.vercel.app` (no trailing slash).
+4. Deploy. If the website's URL differs from what you put in the CMS's `CORS_ORIGINS`, update that
+   variable on the CMS project and redeploy the CMS.
 
-Then add the Vercel URL (and the final domain) to `CORS_ORIGINS` on the VM and restart the service.
+### Custom domains
+
+Add them in each project's **Settings → Domains**, e.g. `ct.centralgospel.com` → website and
+`cms.ct.centralgospel.com` → CMS. After changing domains, update `VITE_API_URL` (website) and
+`CORS_ORIGINS` (CMS) and redeploy both. `VITE_*` values are baked in at build time.
+
+### Notes
+
+- Function limits: requests up to 4.5 MB, 30 s timeout (`cms/vercel.json`). Image resizing keeps uploads well under that.
+- The website caches `/api/site` for 30 seconds (`stale-while-revalidate` for 5 minutes), so edits appear within about a minute.
+- To run the CMS somewhere other than Vercel: `npm start` in `cms/` serves the API and the admin on `PORT`.
+  Set `DATABASE_URL`, and leave `BLOB_READ_WRITE_TOKEN` empty to store images on disk in `UPLOADS_DIR`.
