@@ -76,6 +76,16 @@ async function initDb() {
       is_read    BOOLEAN NOT NULL DEFAULT false,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS event_rsvps (
+      id         SERIAL PRIMARY KEY,
+      event_id   TEXT NOT NULL,
+      name       TEXT NOT NULL,
+      phone      TEXT NOT NULL,
+      email      TEXT,
+      attendees  INT  NOT NULL DEFAULT 1 CHECK (attendees BETWEEN 1 AND 50),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS event_rsvps_event ON event_rsvps (event_id);
     CREATE TABLE IF NOT EXISTS rate_limits (
       key TEXT NOT NULL,
       at  TIMESTAMPTZ NOT NULL DEFAULT now()

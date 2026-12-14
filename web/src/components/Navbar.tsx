@@ -3,11 +3,13 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Menu, X, HeartHandshake } from 'lucide-react';
 import Brand from './Brand';
 import { useSite } from '../context/ContentContext';
+import { hasGalleryContent } from './Gallery';
 
 export const NAV_ITEMS = [
   { label: 'Who We Are', id: 'who-we-are' },
-  { label: 'Our Story', id: 'our-story' },
   { label: 'Services', id: 'services' },
+  { label: 'Events', id: 'events' },
+  { label: 'Gallery', id: 'gallery' },
   { label: 'Watch', id: 'watch' },
   { label: 'Give', id: 'give' },
   { label: 'Contact', id: 'contact' },
@@ -16,7 +18,8 @@ export const NAV_ITEMS = [
 export const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
 export default function Navbar() {
-  const { settings } = useSite();
+  const { settings, gallery, events } = useSite();
+  const items = NAV_ITEMS.filter((n) => n.id !== 'gallery' || hasGalleryContent(gallery, events));
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -38,8 +41,8 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
         <Brand onClick={() => go('hero')} />
 
-        <div className="hidden lg:flex items-center gap-8">
-          {NAV_ITEMS.map((item) => (
+        <div className="hidden xl:flex items-center gap-7">
+          {items.map((item) => (
             <button key={item.id} onClick={() => go(item.id)}
               className="font-sans text-sm font-semibold text-gray-300 hover:text-gold tracking-wide transition-colors relative py-1 group cursor-pointer">
               {item.label}
@@ -48,7 +51,7 @@ export default function Navbar() {
           ))}
         </div>
 
-        <div className="hidden lg:flex items-center gap-3">
+        <div className="hidden xl:flex items-center gap-3">
           <a href={settings.liveStreamUrl} target="_blank" rel="noopener noreferrer"
             className="px-4 py-2.5 rounded bg-card border border-line text-gray-200 hover:text-gold hover:border-gold/50 transition-all flex items-center gap-2 hover:scale-105 font-sans text-[10px] font-black uppercase tracking-widest">
             <span className="live-dot" /> Watch Live
@@ -59,7 +62,7 @@ export default function Navbar() {
           </a>
         </div>
 
-        <button onClick={() => setOpen(!open)} aria-label="Menu" className="lg:hidden text-gray-300 hover:text-gold transition-colors p-2 cursor-pointer">
+        <button onClick={() => setOpen(!open)} aria-label="Menu" className="xl:hidden text-gray-300 hover:text-gold transition-colors p-2 cursor-pointer">
           {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
       </div>
@@ -68,8 +71,8 @@ export default function Navbar() {
         {open && (
           <motion.div
             initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}
-            className="absolute top-full left-0 w-full bg-ink/98 border-b border-gold/20 py-5 px-6 flex flex-col gap-1 lg:hidden shadow-[0_10px_30px_rgba(0,0,0,0.95)]">
-            {NAV_ITEMS.map((item) => (
+            className="absolute top-full left-0 w-full bg-ink/98 border-b border-gold/20 py-5 px-6 flex flex-col gap-1 xl:hidden shadow-[0_10px_30px_rgba(0,0,0,0.95)]">
+            {items.map((item) => (
               <button key={item.id} onClick={() => go(item.id)}
                 className="font-sans text-left text-lg font-bold text-gray-200 hover:text-gold transition-colors py-3 border-b border-line">
                 {item.label}

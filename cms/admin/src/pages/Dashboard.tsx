@@ -4,7 +4,7 @@ import { api, fmtDate, SITE_URL } from '../lib/api';
 import { navigate } from '../lib/store';
 import { PageHeader } from '../components/Layout';
 
-interface Stats { messages: number; unread: number; subscribers: number; upcomingEvents: number; lastUpdated: string }
+interface Stats { messages: number; unread: number; subscribers: number; upcomingEvents: number; upcomingRsvps: number; lastUpdated: string }
 
 export default function Dashboard() {
   const [s, setS] = useState<Stats | null>(null);
@@ -12,11 +12,11 @@ export default function Dashboard() {
 
   const tiles = [
     { label: 'Unread messages', value: s?.unread, sub: `${s?.messages ?? '–'} total`, icon: Inbox, to: 'inbox' },
-    { label: 'Upcoming events', value: s?.upcomingEvents, sub: 'shown on the site', icon: CalendarDays, to: 'content/events' },
+    { label: 'Upcoming events', value: s?.upcomingEvents, sub: `${s?.upcomingRsvps ?? '–'} people registered`, icon: CalendarDays, to: 'content/events' },
     { label: 'Subscribers', value: s?.subscribers, sub: 'newsletter', icon: Mail, to: 'subscribers' },
   ];
   const quick = [
-    ['content/events', 'Add or edit events'], ['content/hero', 'Change the hero banner'], ['content/services', 'Update service times'],
+    ['content/events', 'Add or edit events'], ['content/gallery', 'Add photos & videos to the gallery'], ['rsvps', 'See who registered for events'], ['content/hero', 'Change the hero banner'], ['content/services', 'Update service times'],
     ['content/resources', 'Update next-step resources'], ['content/watch', 'Change the featured video'], ['content/settings', 'Site settings & logo'],
   ];
 

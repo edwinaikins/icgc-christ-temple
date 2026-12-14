@@ -7,6 +7,8 @@ import type { SiteContent } from '../../../../shared/types';
 export type Field =
   | { key: string; label: string; type: 'text' | 'textarea' | 'url' | 'date' | 'email'; help?: string; placeholder?: string; required?: boolean }
   | { key: string; label: string; type: 'image'; help?: string }
+  | { key: string; label: string; type: 'boolean'; help?: string }
+  | { key: string; label: string; type: 'media'; help?: string }
   | { key: string; label: string; type: 'icon' }
   | { key: string; label: string; type: 'select'; options: { value: string; label: string }[] }
   | { key: string; label: string; type: 'lines'; help?: string }
@@ -24,6 +26,7 @@ export interface SectionDef {
   titleKey?: string;
   /** sort list items by this key when saving (e.g. events by date) */
   sortBy?: string;
+  sortDesc?: boolean;
 }
 
 type TextOpts = { help?: string; placeholder?: string; required?: boolean };
@@ -71,10 +74,25 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     key: 'events', title: 'Events', group: 'Homepage', kind: 'list', itemName: 'event', titleKey: 'title', sortBy: 'date',
-    description: 'Upcoming events. Past events hide automatically. An event within 7 days also appears in the floating banner.',
+    description: 'Upcoming events show first; past events move to the “Past Events” tab with their photos and videos. An event within 7 days also appears in the floating banner.',
     fields: [
-      t('title', 'Title', { required: true }), { key: 'date', label: 'Date', type: 'date', required: true }, t('time', 'Time', { placeholder: '6:00 PM' }),
-      t('venue', 'Venue'), ta('description', 'Description'), { key: 'image', label: 'Image', type: 'image' }, url('registrationUrl', 'Registration link (optional)'),
+      t('title', 'Title', { required: true }), t('category', 'Category', { placeholder: 'e.g. Conference, Youth, Crusade' }),
+      { key: 'date', label: 'Date', type: 'date', required: true }, { key: 'endDate', label: 'End date (multi-day events)', type: 'date' },
+      t('time', 'Time', { placeholder: '6:00 PM' }), t('venue', 'Venue'), ta('description', 'Description'),
+      { key: 'image', label: 'Banner image', type: 'image', help: 'Landscape works best (e.g. the event flyer or a photo).' },
+      { key: 'rsvpEnabled', label: 'Let people register on the website', type: 'boolean', help: 'Adds an “I’ll Attend” button. Registrations appear under Event RSVPs.' },
+      url('registrationUrl', 'External registration link (optional)', 'Only used when website registration is off.'),
+      { key: 'media', label: 'Event photos & videos', type: 'media', help: 'Shown in the event’s “View Gallery”. Add them during or after the event.' },
+    ],
+  },
+  {
+    key: 'gallery', title: 'Gallery', group: 'Homepage', kind: 'list', itemName: 'album', titleKey: 'title', sortBy: 'date', sortDesc: true,
+    description: 'Photo and video albums. Each category you use becomes a filter on the website. Newest albums show first.',
+    fields: [
+      t('title', 'Album title', { required: true }), t('category', 'Category', { placeholder: 'e.g. Sunday Service, Youth, Outreach' }),
+      { key: 'date', label: 'Date', type: 'date' }, ta('description', 'Description'),
+      { key: 'media', label: 'Photos & videos', type: 'media', help: 'Upload several at once, or paste YouTube / TikTok / Facebook / Instagram video links.' },
+      { key: 'cover', label: 'Cover image (optional)', type: 'image', help: 'Leave empty to use the first photo.' },
     ],
   },
   {
@@ -135,6 +153,8 @@ export function blankItem(fields: Field[], withId: boolean): Record<string, unkn
   for (const f of fields) {
     if (f.type === 'list' || f.type === 'lines') o[f.key] = [];
     else if (f.type === 'icon') o[f.key] = 'Sparkles';
+    else if (f.type === 'media') o[f.key] = [];
+    else if (f.type === 'boolean') o[f.key] = false;
     else if (f.type === 'select') o[f.key] = f.options[0].value;
     else o[f.key] = '';
   }

@@ -10,6 +10,7 @@ const QUICK = [
   { label: 'Who We Are', id: 'who-we-are' },
   { label: 'Our Story', id: 'our-story' },
   { label: 'Service Times', id: 'services' },
+  { label: 'Events', id: 'events' },
   { label: 'Next Steps', id: 'next-steps' },
   { label: 'Give', id: 'give' },
 ];

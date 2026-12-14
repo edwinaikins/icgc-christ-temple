@@ -15,10 +15,20 @@ export const UPLOADS_DIR = path.resolve(process.env.UPLOADS_DIR || './uploads');
 const PREFIX = 'uploads/';
 
 export const IMAGE_TYPES: Record<string, string> = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
+export const VIDEO_TYPES: Record<string, string> = { 'video/mp4': '.mp4', 'video/webm': '.webm', 'video/quicktime': '.mov', 'video/x-m4v': '.m4v' };
+export const MEDIA_TYPES: Record<string, string> = { ...IMAGE_TYPES, ...VIDEO_TYPES };
+/** Largest video accepted (direct-to-Blob uploads on Vercel). */
+export const MAX_VIDEO_BYTES = 300 * 1024 * 1024;
+const MEDIA_FILE = /\.(jpe?g|png|webp|gif|mp4|webm|mov|m4v)$/i;
+
+/** Blob path for a new upload: uploads/yyyy-mm/<clean-name>-<random>.<ext> */
+export function uploadPath(originalName: string, mime: string) {
+  return `${PREFIX}${new Date().toISOString().slice(0, 7)}/${safeName(originalName, mime)}`;
+}
 
 function safeName(original: string, mime: string) {
   const base = path.parse(original).name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'image';
-  return `${base}-${crypto.randomBytes(4).toString('hex')}${IMAGE_TYPES[mime]}`;
+  return `${base}-${crypto.randomBytes(4).toString('hex')}${MEDIA_TYPES[mime]}`;
 }
 
 export async function saveImage(buf: Buffer, originalName: string, mime: string): Promise<StoredFile> {
@@ -40,7 +50,7 @@ export async function listImages(): Promise<StoredFile[]> {
     let cursor: string | undefined;
     do {
       const r = await list({ prefix: PREFIX, cursor, limit: 1000 });
-      for (const b of r.blobs) out.push({ url: b.url, name: b.pathname.split('/').pop()!, size: b.size, modified: new Date(b.uploadedAt).toISOString() });
+      for (const b of r.blobs) if (MEDIA_FILE.test(b.pathname)) out.push({ url: b.url, name: b.pathname.split('/').pop()!, size: b.size, modified: new Date(b.uploadedAt).toISOString() });
       cursor = r.hasMore ? r.cursor : undefined;
     } while (cursor);
   } else if (fs.existsSync(UPLOADS_DIR)) {
@@ -48,7 +58,7 @@ export async function listImages(): Promise<StoredFile[]> {
       for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
         const p = path.join(dir, e.name);
         if (e.isDirectory()) walk(p);
-        else if (/\.(jpe?g|png|webp|gif)$/i.test(e.name)) {
+        else if (MEDIA_FILE.test(e.name)) {
           const st = fs.statSync(p);
           out.push({ url: '/uploads/' + path.relative(UPLOADS_DIR, p).split(path.sep).join('/'), name: e.name, size: st.size, modified: st.mtime.toISOString() });
         }

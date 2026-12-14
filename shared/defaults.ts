@@ -93,6 +93,8 @@ export const defaults: SiteContent = {
 
   events: [],
 
+  gallery: [],
+
   resources: [
     { id: 'r1', title: '10-Year Development Plan', icon: 'Target', ctaText: 'Download',
       description: 'Download a guide to plan your personal growth over the next decade.',
@@ -140,10 +142,9 @@ export const defaults: SiteContent = {
   },
 
   socials: [
-    { platform: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/icgcchristtemple' },
-    { platform: 'youtube', label: 'YouTube', url: 'https://www.youtube.com/channel/UCsIMu4G7paLkhDVl9bql8NQ' },
-    { platform: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/mensa.otabil' },
-    { platform: 'x', label: 'X / Twitter', url: 'https://www.twitter.com/mensaotabil' },
+    { platform: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/share/1AXxSQBSEx/' },
+    { platform: 'instagram', label: 'Instagram', url: 'https://www.instagram.com/icgcsolictemple' },
+    { platform: 'tiktok', label: 'TikTok', url: 'https://www.tiktok.com/@icgcsolictemple' },
   ],
 
   familyLinks: [

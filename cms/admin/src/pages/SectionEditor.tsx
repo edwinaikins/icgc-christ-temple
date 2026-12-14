@@ -8,7 +8,7 @@ import { PageHeader } from '../components/Layout';
 import { useToast } from '../components/Toast';
 
 /** List sections whose items carry an `id` (see shared/types.ts). */
-const ID_SECTIONS = ['pillars', 'timeline', 'services', 'events', 'resources'];
+const ID_SECTIONS = ['pillars', 'timeline', 'services', 'events', 'gallery', 'resources'];
 
 export default function SectionEditor({ sectionKey }: { sectionKey?: string }) {
   const def = sectionByKey(sectionKey ?? '');
@@ -31,7 +31,7 @@ export default function SectionEditor({ sectionKey }: { sectionKey?: string }) {
     const errors = items.flatMap((it: any, i: number) => validate(def.fields, it, def.kind === 'list' ? `${def.itemName} #${i + 1}: ` : ''));
     if (errors.length) { toast('error', errors.slice(0, 3).join(' · ')); return; }
     let data = draft;
-    if (def.kind === 'list' && def.sortBy) data = [...draft].sort((a, b) => String(a[def.sortBy!] ?? '').localeCompare(String(b[def.sortBy!] ?? '')));
+    if (def.kind === 'list' && def.sortBy) data = [...draft].sort((a, b) => String(a[def.sortBy!] ?? '').localeCompare(String(b[def.sortBy!] ?? '')) * (def.sortDesc ? -1 : 1));
     setBusy(true);
     try {
       const r = await api<{ data: any; meta: SectionMeta }>(`/admin/content/${def.key}`, { method: 'PUT', json: { data } });
@@ -60,7 +60,7 @@ export default function SectionEditor({ sectionKey }: { sectionKey?: string }) {
       {def.kind === 'object'
         ? <div className="card p-6"><FieldGrid fields={def.fields} value={draft} onChange={setDraft} /></div>
         : <ListEditor fields={def.fields} itemName={def.itemName!} titleKey={def.titleKey!} value={draft} onChange={setDraft}
-            withIds={ID_SECTIONS.includes(def.key)} />}
+            withIds={ID_SECTIONS.includes(def.key)} markPast={def.key === 'events'} />}
 
       <div className={`fixed bottom-0 right-0 left-0 lg:left-64 z-30 border-t border-line bg-ink/95 backdrop-blur px-5 sm:px-8 py-3 flex items-center justify-between gap-3 transition-transform ${isDirty ? 'translate-y-0' : 'translate-y-full invisible'}`}>
         <span className="text-sm text-gold font-semibold">Unsaved changes</span>

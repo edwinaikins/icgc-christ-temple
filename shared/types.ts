@@ -62,15 +62,44 @@ export interface Resource {
   ctaText: string;
 }
 
+/**
+ * One photo or video. `url` is either an uploaded file (image or .mp4/.webm/.mov)
+ * or a link to a video on YouTube, TikTok, Facebook or Instagram, which is
+ * embedded. See shared/media.ts for how each kind is detected and shown.
+ */
+export interface MediaItem {
+  id: string;
+  url: string;
+  caption?: string;
+}
+
 export interface ChurchEvent {
   id: string;
   title: string;
+  category?: string;         // free text, e.g. "Conference", "Youth", "Crusade"
   date: string;              // ISO date, e.g. "2026-12-24"
+  endDate?: string;          // ISO date for multi-day events
   time?: string;             // "6:00 PM"
   venue?: string;
   description?: string;
-  image?: string;
+  image?: string;            // banner
+  /** Photos/videos from the event, shown in its "View Gallery" lightbox. */
+  media?: MediaItem[];
+  /** Lets visitors register attendance on the website (stored in the CMS). */
+  rsvpEnabled?: boolean;
+  /** Optional external registration link (used when RSVP is off). */
   registrationUrl?: string;
+}
+
+/** An album in the Gallery section: a cover plus any number of photos/videos. */
+export interface GalleryItem {
+  id: string;
+  title: string;
+  category?: string;         // free text; each category in use becomes a filter
+  date?: string;             // ISO date
+  description?: string;
+  cover?: string;            // optional — falls back to the first photo/video
+  media: MediaItem[];
 }
 
 export interface Watch {
@@ -113,6 +142,7 @@ export interface SiteContent {
   timeline: TimelineItem[];
   services: ServiceTime[];
   events: ChurchEvent[];
+  gallery: GalleryItem[];
   resources: Resource[];
   watch: Watch;
   give: Give;
@@ -120,6 +150,17 @@ export interface SiteContent {
   socials: Social[];
   familyLinks: LinkItem[];
   legalLinks: LinkItem[];
+  /** Not a CMS section: RSVP head-counts per event id, added by GET /api/site. */
+  rsvpCounts?: Record<string, number>;
+}
+
+export interface RsvpRequest {
+  name: string;
+  phone: string;
+  email?: string;
+  attendees: number;
+  /** honeypot — must stay empty */
+  website?: string;
 }
 
 export interface ContactMessage {

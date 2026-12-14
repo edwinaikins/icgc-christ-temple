@@ -8,6 +8,7 @@ import OurStory from './components/OurStory';
 import ServiceTimes from './components/ServiceTimes';
 import Events from './components/Events';
 import NextSteps from './components/NextSteps';
+import Gallery from './components/Gallery';
 import Watch from './components/Watch';
 import Give from './components/Give';
 import Contact from './components/Contact';
@@ -40,6 +41,7 @@ function Site() {
         <OurStory />
         <ServiceTimes />
         <Events />
+        <Gallery />
         <NextSteps />
         <Watch />
         <Give />

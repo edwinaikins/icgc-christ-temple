@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ExternalLink, Image, Inbox, LayoutDashboard, LogOut, Mail, Menu, UserCog, Users, X } from 'lucide-react';
+import { CalendarCheck, ExternalLink, Image, Inbox, LayoutDashboard, LogOut, Mail, Menu, UserCog, Users, X } from 'lucide-react';
 import { SECTIONS } from '../lib/schema';
 import { SITE_URL, api } from '../lib/api';
 import { navigate, useRoute, useStore } from '../lib/store';
@@ -48,6 +48,7 @@ export default function Layout({ user, onLogout, children }: { user: User; onLog
       <div className="flex-1 overflow-y-auto px-2 py-3">
         {item('dashboard', 'Dashboard', <LayoutDashboard className="w-4 h-4" />)}
         {item('inbox', 'Messages', <Inbox className="w-4 h-4" />, unread)}
+        {item('rsvps', 'Event RSVPs', <CalendarCheck className="w-4 h-4" />)}
         {item('subscribers', 'Subscribers', <Mail className="w-4 h-4" />)}
         {item('media', 'Media Library', <Image className="w-4 h-4" />)}
         {(['Site', 'Homepage', 'Footer'] as const).map((g) => (

@@ -5,7 +5,9 @@ import { defaults } from '../../shared/defaults';
 import { db, ensureDb, isSection, SECTIONS } from './db';
 import { rateLimit, requireAdmin, requireAuth, signToken, type AuthedRequest, type AuthUser } from './auth';
 import { notifyNewMessage } from './mail';
-import { deleteImage, IMAGE_TYPES, listImages, saveImage, UPLOADS_DIR, usingBlob } from './storage';
+import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
+import { deleteImage, IMAGE_TYPES, listImages, MAX_VIDEO_BYTES, MEDIA_TYPES, saveImage, UPLOADS_DIR, uploadPath, usingBlob, VIDEO_TYPES } from './storage';
+import type { ChurchEvent } from '../../shared/types';
 
 /**
  * The Express app, shared by the Vercel function (api/index.ts) and the local
@@ -62,8 +64,38 @@ app.get('/api/site', h(async (_req, res) => {
   const { rows } = await db().query('SELECT section, data FROM cms_sections');
   const out: Record<string, unknown> = {};
   for (const r of rows) if (isSection(r.section)) out[r.section] = r.data;
+  // Head-counts for events with RSVP on, so cards can show "N attending".
+  const counts = await db().query('SELECT event_id, sum(attendees)::int AS n FROM event_rsvps GROUP BY event_id');
+  out.rsvpCounts = Object.fromEntries(counts.rows.map((r) => [r.event_id, r.n]));
   res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=300');
   res.json(out);
+}));
+
+async function getEvents(): Promise<ChurchEvent[]> {
+  const { rows } = await db().query(`SELECT data FROM cms_sections WHERE section = 'events'`);
+  return (rows[0]?.data ?? []) as ChurchEvent[];
+}
+const todayAccra = () => new Date().toISOString().slice(0, 10); // Accra is UTC+0
+
+app.post('/api/events/:id/rsvp', rateLimit('rsvp', 8, 10 * 60e3), h(async (req, res) => {
+  const b = req.body ?? {};
+  if (b.website) return res.sendStatus(204); // honeypot
+  const event = (await getEvents()).find((e) => e.id === req.params.id);
+  if (!event || !event.rsvpEnabled) return res.status(404).json({ error: 'Registration is not open for this event.' });
+  if ((event.endDate || event.date) < todayAccra()) return res.status(400).json({ error: 'This event has already taken place.' });
+  const name = str(b.name, 120), phone = str(b.phone, 40), email = str(b.email, 254).toLowerCase();
+  const attendees = Math.max(1, Math.min(50, Math.floor(Number(b.attendees) || 1)));
+  if (name.length < 2) return res.status(400).json({ error: 'Please enter your name.' });
+  if (!/^[+\d][\d\s()-]{6,}$/.test(phone)) return res.status(400).json({ error: 'Please enter a valid phone number.' });
+  if (email && !isEmail(email)) return res.status(400).json({ error: 'Please enter a valid email address, or leave it blank.' });
+  // Same phone registering again for the same event updates their entry instead of duplicating it.
+  const existing = await db().query('SELECT id FROM event_rsvps WHERE event_id = $1 AND phone = $2', [event.id, phone]);
+  if (existing.rows[0]) {
+    await db().query('UPDATE event_rsvps SET name=$2, email=$3, attendees=$4, created_at=now() WHERE id=$1', [existing.rows[0].id, name, email || null, attendees]);
+  } else {
+    await db().query('INSERT INTO event_rsvps (event_id,name,phone,email,attendees) VALUES ($1,$2,$3,$4,$5)', [event.id, name, phone, email || null, attendees]);
+  }
+  res.json({ ok: true, updated: !!existing.rows[0] });
 }));
 
 app.post('/api/contact', rateLimit('contact', 5, 10 * 60e3), h(async (req, res) => {
@@ -126,17 +158,20 @@ const admin = express.Router();
 admin.use(requireAuth);
 
 admin.get('/stats', h(async (_req, res) => {
-  const [m, u, s, e] = await Promise.all([
+  const [m, u, s, e, r] = await Promise.all([
     db().query('SELECT count(*)::int AS total, count(*) FILTER (WHERE NOT is_read)::int AS unread FROM contact_messages'),
     db().query('SELECT count(*)::int AS n FROM newsletter_subscribers'),
     db().query('SELECT max(updated_at) AS last FROM cms_sections'),
     db().query(`SELECT data FROM cms_sections WHERE section = 'events'`),
+    db().query('SELECT event_id, sum(attendees)::int AS n FROM event_rsvps GROUP BY event_id'),
   ]);
   const today = new Date().toISOString().slice(0, 10);
-  const events = (e.rows[0]?.data ?? []) as { date: string }[];
+  const events = (e.rows[0]?.data ?? []) as ChurchEvent[];
+  const upcomingIds = new Set(events.filter((x) => (x.endDate || x.date) >= today).map((x) => x.id));
   res.json({
     messages: m.rows[0].total, unread: m.rows[0].unread, subscribers: u.rows[0].n,
-    upcomingEvents: events.filter((x) => x.date >= today).length, lastUpdated: s.rows[0].last,
+    upcomingEvents: upcomingIds.size, lastUpdated: s.rows[0].last,
+    upcomingRsvps: r.rows.filter((x) => upcomingIds.has(x.event_id)).reduce((a, x) => a + x.n, 0),
   });
 }));
 
@@ -193,16 +228,17 @@ admin.post('/content/:section/reset', h(async (req: AuthedRequest, res) => {
 // browser before uploading (see admin/src/components/MediaPicker.tsx).
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 4 * 1024 * 1024, files: 10 },
+  // Locally there's no Vercel limit, so videos can go through here too.
+  limits: { fileSize: usingBlob() ? 4 * 1024 * 1024 : MAX_VIDEO_BYTES, files: 10 },
   // SVG is deliberately excluded: it can carry scripts.
-  fileFilter: (_req, file, cb) => cb(null, file.mimetype in IMAGE_TYPES),
+  fileFilter: (_req, file, cb) => cb(null, file.mimetype in (usingBlob() ? IMAGE_TYPES : MEDIA_TYPES)),
 });
 
 admin.post('/media', (req, res, next) => {
   upload.array('files', 10)(req, res, async (err) => {
     if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Images must be under 4 MB.' : err.message });
     const files = (req.files as Express.Multer.File[]) ?? [];
-    if (files.length === 0) return res.status(400).json({ error: 'Only JPG, PNG, WebP or GIF images can be uploaded.' });
+    if (files.length === 0) return res.status(400).json({ error: 'Only JPG, PNG, WebP or GIF images (or MP4/WebM/MOV videos) can be uploaded.' });
     try {
       const saved = await Promise.all(files.map((f) => saveImage(f.buffer, f.originalname, f.mimetype)));
       res.json({ files: saved });
@@ -212,9 +248,68 @@ admin.post('/media', (req, res, next) => {
 
 admin.get('/media', h(async (_req, res) => res.json({ files: await listImages() })));
 
+/** Tells the admin whether videos go straight to Vercel Blob (production) or through this server (local). */
+admin.get('/media/config', (_req, res) => res.json({ direct: usingBlob(), maxVideoBytes: MAX_VIDEO_BYTES }));
+
+/**
+ * Issues a short-lived token so the browser can upload a video straight to
+ * Vercel Blob — videos are far bigger than Vercel's 4.5 MB request limit.
+ * Already behind requireAuth, so only signed-in users get tokens.
+ */
+admin.post('/media/blob-token', h(async (req: AuthedRequest, res) => {
+  if (!usingBlob()) return res.status(400).json({ error: 'Direct uploads need Vercel Blob (BLOB_READ_WRITE_TOKEN).' });
+  const body = req.body as HandleUploadBody;
+  const result = await handleUpload({
+    body,
+    request: req,
+    onBeforeGenerateToken: async (pathname) => {
+      if (!pathname.startsWith('uploads/') || pathname.includes('..')) throw new Error('Invalid upload path.');
+      return {
+        allowedContentTypes: Object.keys(VIDEO_TYPES),
+        maximumSizeInBytes: MAX_VIDEO_BYTES,
+        addRandomSuffix: false,
+        cacheControlMaxAge: 60 * 60 * 24 * 365,
+        tokenPayload: req.user.email,
+      };
+    },
+  });
+  res.json(result);
+}));
+
+/** Path to use for a direct upload, so names match server-side uploads. */
+admin.post('/media/upload-path', (req, res) => {
+  const mime = String(req.body?.type ?? '');
+  if (!(mime in VIDEO_TYPES)) return res.status(400).json({ error: 'Only MP4, WebM or MOV videos can be uploaded this way.' });
+  res.json({ pathname: uploadPath(String(req.body?.name ?? 'video'), mime) });
+});
+
 admin.delete('/media', h(async (req, res) => {
   const ok = await deleteImage(String(req.query.url ?? ''));
   if (!ok) return res.status(400).json({ error: 'Invalid file.' });
+  res.sendStatus(204);
+}));
+
+// --- Event RSVPs ---
+admin.get('/rsvps', h(async (_req, res) => {
+  const { rows } = await db().query('SELECT * FROM event_rsvps ORDER BY created_at DESC LIMIT 5000');
+  res.json({ rsvps: rows });
+}));
+admin.get('/rsvps.csv', h(async (req, res) => {
+  const eventId = String(req.query.eventId ?? '');
+  const events = await getEvents();
+  const title = (id: string) => events.find((e) => e.id === id)?.title ?? id;
+  const { rows } = await db().query(
+    `SELECT * FROM event_rsvps ${eventId ? 'WHERE event_id = $1' : ''} ORDER BY event_id, created_at`, eventId ? [eventId] : []);
+  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = ['event,name,phone,email,attendees,registered_at',
+    ...rows.map((r) => [title(r.event_id), r.name, r.phone, r.email, r.attendees, new Date(r.created_at).toISOString()].map(esc).join(','))];
+  const slug = eventId ? title(eventId).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) : 'all-events';
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="rsvps-${slug}.csv"`);
+  res.send(lines.join('\n'));
+}));
+admin.delete('/rsvps/:id', h(async (req, res) => {
+  await db().query('DELETE FROM event_rsvps WHERE id = $1', [Number(req.params.id)]);
   res.sendStatus(204);
 }));
 

@@ -53,10 +53,16 @@ Sign in at the CMS domain root. Everything on the homepage is editable:
 | Group | Sections |
 |---|---|
 | Site | Site Settings (name, logo, live stream & connect links), Contact Details |
-| Homepage | Hero Banner, Who We Are, Our Story, Service Times, **Events**, Next Steps, Watch & Listen, Giving |
+| Homepage | Hero Banner, Who We Are, Our Story, Service Times, **Events**, **Gallery**, Next Steps, Watch & Listen, Giving |
 | Footer | Social Media, ICGC Family Links, Legal Links |
 
 Also:
+- **Events**: category, dates (multi-day too), banner, website registration (“I’ll Attend”) and a photo/video gallery per event.
+  Past events move to a *Past* tab with their galleries. Each event has a share link (`/events/<id>`).
+- **Gallery**: albums of photos and videos, filtered by category, plus Photos and Videos views across the whole site.
+  Videos can be uploaded (MP4/WebM/MOV, up to 300 MB, sent straight to Vercel Blob) or pasted as YouTube, TikTok,
+  Facebook or Instagram links. Each album has a share link (`/gallery/<id>`).
+- **Event RSVPs**: who registered for each event, people expected, CSV export.
 - **Messages**: the "Write To Us" inbox, with read/unread, reply by email and delete. Optional email alerts via SMTP.
 - **Subscribers**: newsletter sign-ups, with search, delete and CSV export.
 - **Media Library**: drag-and-drop image uploads (JPG/PNG/WebP/GIF), reusable from any image field. Large photos
@@ -80,18 +86,19 @@ Public (CORS-restricted to `CORS_ORIGINS`):
 | GET | `/api/site` | All content sections (`SiteContent`, see `shared/types.ts`) |
 | POST | `/api/contact` | `{ name, email, phone?, subject, message }`. Rate limited 5 per 10 min per IP, with a honeypot field |
 | POST | `/api/newsletter` | `{ email }` |
+| POST | `/api/events/:id/rsvp` | `{ name, phone, email?, attendees }`. Rate limited, honeypot; same phone updates its entry |
 | GET | `/api/health`, `/api/health/db` | Health checks |
 | GET | `/uploads/…` | Uploaded images (local dev only; on Vercel images have Blob CDN URLs) |
 
 Admin (Bearer JWT from `POST /api/auth/login`, valid 12 h; login rate limited 10 per 15 min):
 `GET /api/auth/me` · `POST /api/auth/change-password` ·
 `GET /api/admin/stats` · `GET /api/admin/content` · `PUT /api/admin/content/:section` · `POST /api/admin/content/:section/reset` ·
-`GET|POST|DELETE /api/admin/media` · `GET /api/admin/messages` · `PATCH|DELETE /api/admin/messages/:id` ·
+`GET|POST|DELETE /api/admin/media` · `POST /api/admin/media/blob-token` (direct video uploads) · `GET /api/admin/rsvps` · `GET /api/admin/rsvps.csv` · `DELETE /api/admin/rsvps/:id` · `GET /api/admin/messages` · `PATCH|DELETE /api/admin/messages/:id` ·
 `GET /api/admin/subscribers` · `GET /api/admin/subscribers.csv` · `DELETE /api/admin/subscribers/:id` ·
 `GET|POST /api/admin/users` · `PATCH|DELETE /api/admin/users/:id` (admins only)
 
 Database tables are created automatically on the first request: `cms_sections` (one JSONB
-row per section), `admin_users`, `contact_messages`, `newsletter_subscribers`, `rate_limits`.
+row per section), `admin_users`, `contact_messages`, `newsletter_subscribers`, `event_rsvps`, `rate_limits`.
 Rate limits live in Postgres so they hold across serverless instances.
 
 ## Deploying to Vercel
@@ -114,7 +121,7 @@ to `main` redeploys them.
    | `SMTP_*`, `NOTIFY_EMAIL` | optional, for email alerts on new messages |
 4. Deploy. Then open the project's **Storage** tab:
    - **Create Database → Neon (Postgres)** and connect it to the project. This sets `POSTGRES_URL`.
-   - **Create → Blob** and connect it. This sets `BLOB_READ_WRITE_TOKEN`.
+   - **Create → Blob** with **Public** access (the website must be able to show the files) and connect it. This sets `BLOB_READ_WRITE_TOKEN`.
 5. **Redeploy** so the function picks up the new variables (Deployments → ⋯ → Redeploy).
 6. Open `https://<cms-project>.vercel.app`, sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`, change your
    password under **My Account**, then delete `ADMIN_PASSWORD` from the Vercel env vars.

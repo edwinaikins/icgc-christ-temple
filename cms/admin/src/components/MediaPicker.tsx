@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Loader2, X } from 'lucide-react';
-import { api } from '../lib/api';
+import { ImagePlus, Loader2, PlayCircle, X } from 'lucide-react';
+import { api, getToken } from '../lib/api';
+import { mediaInfo, PROVIDER_LABEL } from '../../../../shared/media';
 import { useToast } from './Toast';
 
 export interface MediaFile { url: string; name: string; size: number; modified?: string }
@@ -32,23 +33,85 @@ export async function prepareImage(file: File): Promise<File> {
   return file;
 }
 
-export async function uploadFiles(files: FileList | File[]): Promise<MediaFile[]> {
-  const prepared = await Promise.all(Array.from(files).map(prepareImage));
-  const tooBig = prepared.find((f) => f.size > MAX_BYTES);
-  if (tooBig) throw new Error(`${tooBig.name} is too large (GIFs must be under 4 MB).`);
+const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v'];
+export const ACCEPT_IMAGES = 'image/jpeg,image/png,image/webp,image/gif';
+export const ACCEPT_MEDIA = `${ACCEPT_IMAGES},${VIDEO_TYPES.join(',')}`;
+
+let configPromise: Promise<{ direct: boolean; maxVideoBytes: number }> | null = null;
+const mediaConfig = () => (configPromise ??= api<{ direct: boolean; maxVideoBytes: number }>('/admin/media/config'));
+
+export type UploadProgress = (info: { file: string; index: number; total: number; percent: number }) => void;
+
+/**
+ * Uploads photos and videos and returns their URLs, in order.
+ *  - Photos are resized in the browser, then sent through the CMS (under Vercel's 4.5 MB limit).
+ *  - Videos go straight from the browser to Vercel Blob with a short-lived token from the CMS,
+ *    so they can be hundreds of MB. Locally (no Blob) they go through the CMS instead.
+ */
+export async function uploadFiles(files: FileList | File[], onProgress?: UploadProgress): Promise<MediaFile[]> {
+  const list = Array.from(files);
   const out: MediaFile[] = [];
-  // Upload in small batches so each request stays under the size limit.
-  for (let i = 0; i < prepared.length; i++) {
-    const fd = new FormData();
-    fd.append('files', prepared[i]);
+  for (let i = 0; i < list.length; i++) {
+    const file = list[i];
+    const report = (percent: number) => onProgress?.({ file: file.name, index: i, total: list.length, percent });
+    report(0);
+    if (VIDEO_TYPES.includes(file.type)) {
+      const cfg = await mediaConfig();
+      if (file.size > cfg.maxVideoBytes) throw new Error(`${file.name} is larger than ${Math.round(cfg.maxVideoBytes / 1024 / 1024)} MB. Trim it, or upload it to YouTube and paste the link.`);
+      if (cfg.direct) {
+        const { upload } = await import('@vercel/blob/client');
+        const { pathname } = await api<{ pathname: string }>('/admin/media/upload-path', { method: 'POST', json: { name: file.name, type: file.type } });
+        const blob = await upload(pathname, file, {
+          access: 'public',
+          handleUploadUrl: '/api/admin/media/blob-token',
+          headers: { Authorization: `Bearer ${getToken() ?? ''}` },
+          contentType: file.type,
+          multipart: file.size > 20 * 1024 * 1024,
+          onUploadProgress: (p) => report(p.percentage),
+        });
+        out.push({ url: blob.url, name: pathname.split('/').pop()!, size: file.size });
+        continue;
+      }
+      const fd = new FormData(); fd.append('files', file);
+      const r = await api<{ files: MediaFile[] }>('/admin/media', { method: 'POST', body: fd });
+      out.push(...r.files);
+      continue;
+    }
+    const prepared = await prepareImage(file);
+    if (prepared.size > MAX_BYTES) throw new Error(`${prepared.name} is too large (GIFs must be under 4 MB).`);
+    const fd = new FormData(); fd.append('files', prepared);
     const r = await api<{ files: MediaFile[] }>('/admin/media', { method: 'POST', body: fd });
     out.push(...r.files);
+    report(100);
   }
   return out;
 }
 
+/** Thumbnail for any media URL: photo, uploaded video (first frame) or platform embed. */
+export function MediaThumb({ url, className = '' }: { url: string; className?: string }) {
+  const info = mediaInfo(url);
+  if (info.kind === 'video') {
+    return (
+      <div className={`relative bg-black ${className}`}>
+        <video src={`${url}#t=0.5`} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+        <PlayCircle className="absolute inset-0 m-auto w-7 h-7 text-white/90 drop-shadow" />
+      </div>
+    );
+  }
+  if (info.kind === 'embed') {
+    return (
+      <div className={`relative bg-gradient-to-br from-emerald/40 to-black flex items-center justify-center ${className}`}>
+        {info.thumbnail && <img src={info.thumbnail} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} className="absolute inset-0 w-full h-full object-cover" />}
+        <PlayCircle className="relative w-7 h-7 text-white/90 drop-shadow" />
+        <span className="absolute bottom-1 left-1 text-[9px] font-black uppercase tracking-wider bg-black/80 text-gold px-1.5 py-0.5 rounded">{PROVIDER_LABEL[info.provider!]}</span>
+      </div>
+    );
+  }
+  return <img src={url} alt="" loading="lazy" className={`object-cover ${className}`} />;
+}
+
 /** Modal: pick an existing uploaded image or upload a new one. */
-export default function MediaPicker({ onPick, onClose }: { onPick: (url: string) => void; onClose: () => void }) {
+export default function MediaPicker({ onPick, onClose, allowVideo = false }: { onPick: (url: string) => void; onClose: () => void; allowVideo?: boolean }) {
   const [files, setFiles] = useState<MediaFile[] | null>(null);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -73,17 +136,17 @@ export default function MediaPicker({ onPick, onClose }: { onPick: (url: string)
             </button>
             <button className="icon-btn" onClick={onClose} aria-label="Close"><X className="w-5 h-5" /></button>
           </div>
-          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => upload(e.target.files)} />
+          <input ref={input} type="file" accept={allowVideo ? ACCEPT_MEDIA : ACCEPT_IMAGES} hidden onChange={(e) => upload(e.target.files)} />
         </div>
         <div className="p-5 overflow-y-auto">
           {files === null ? <Loader2 className="w-6 h-6 animate-spin text-gold mx-auto my-10" />
             : files.length === 0 ? <p className="text-center text-gray-500 py-12">No images uploaded yet.</p>
             : (
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
-                {files.map((f) => (
+                {files.filter((f) => allowVideo || mediaInfo(f.url).kind === 'image').map((f) => (
                   <button key={f.url} onClick={() => onPick(f.url)} title={f.name}
                     className="aspect-square rounded-md overflow-hidden border border-line hover:border-gold bg-ink cursor-pointer transition-colors">
-                    <img src={f.url} alt={f.name} loading="lazy" className="w-full h-full object-cover" />
+                    <MediaThumb url={f.url} className="w-full h-full" />
                   </button>
                 ))}
               </div>

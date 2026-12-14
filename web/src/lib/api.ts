@@ -35,3 +35,7 @@ export const subscribeNewsletter = (email: string) =>
  */
 export const asset = (url?: string) =>
   url && url.startsWith('/uploads/') && API_URL ? `${API_URL}${url}` : url ?? '';
+
+/** POST /api/events/:id/rsvp — "I'll attend" registration. */
+export const sendRsvp = (eventId: string, body: import('../../../shared/types').RsvpRequest) =>
+  request<{ ok: true; updated: boolean }>(`/api/events/${encodeURIComponent(eventId)}/rsvp`, { method: 'POST', body: JSON.stringify(body) });
