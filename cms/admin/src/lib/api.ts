@@ -31,4 +31,4 @@ export const fmtDate = (s: string | null | undefined) =>
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
 /** Public website URL, for "View site" links. */
-export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) || 'https://ct.centralgospel.com';
+export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) || 'https://www.icgcsolictemple.co.uk';
