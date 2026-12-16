@@ -4,7 +4,8 @@ import multer from 'multer';
 import { defaults } from '../../shared/defaults';
 import { db, ensureDb, isSection, SECTIONS } from './db';
 import { rateLimit, requireAdmin, requireAuth, signToken, type AuthedRequest, type AuthUser } from './auth';
-import { notifyNewMessage } from './mail';
+import { notifyNewConnect, notifyNewMessage } from './mail';
+import { validateConnect, type ConnectRequest } from '../../shared/connect';
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { deleteImage, IMAGE_TYPES, listImages, MAX_VIDEO_BYTES, MEDIA_TYPES, saveImage, UPLOADS_DIR, uploadPath, usingBlob, VIDEO_TYPES } from './storage';
 import type { ChurchEvent } from '../../shared/types';
@@ -98,6 +99,23 @@ app.post('/api/events/:id/rsvp', rateLimit('rsvp', 8, 10 * 60e3), h(async (req, 
   res.json({ ok: true, updated: !!existing.rows[0] });
 }));
 
+app.post('/api/connect', rateLimit('connect', 5, 10 * 60e3), h(async (req, res) => {
+  const b = (req.body ?? {}) as Partial<ConnectRequest>;
+  if (b.website) return res.sendStatus(204); // honeypot
+  const c = {
+    name: str(b.name, 120), phone: str(b.phone, 40), residence: str(b.residence, 160), email: str(b.email, 254).toLowerCase(),
+    gender: b.gender, ageGroup: b.ageGroup, heardVia: b.heardVia, intention: b.intention, contactPref: b.contactPref,
+  } as ConnectRequest;
+  const err = validateConnect(c);
+  if (err) return res.status(400).json({ error: err });
+  await db().query(
+    `INSERT INTO connect_cards (name, phone, residence, email, gender, age_group, heard_via, intention, contact_pref)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    [c.name, c.phone || null, c.residence || null, c.email || null, c.gender, c.ageGroup, c.heardVia, c.intention, c.contactPref]);
+  await notifyNewConnect(c);
+  res.sendStatus(204);
+}));
+
 app.post('/api/contact', rateLimit('contact', 5, 10 * 60e3), h(async (req, res) => {
   const b = req.body ?? {};
   if (b.website) return res.sendStatus(204); // honeypot: bots fill hidden fields
@@ -158,12 +176,13 @@ const admin = express.Router();
 admin.use(requireAuth);
 
 admin.get('/stats', h(async (_req, res) => {
-  const [m, u, s, e, r] = await Promise.all([
+  const [m, u, s, e, r, cc] = await Promise.all([
     db().query('SELECT count(*)::int AS total, count(*) FILTER (WHERE NOT is_read)::int AS unread FROM contact_messages'),
     db().query('SELECT count(*)::int AS n FROM newsletter_subscribers'),
     db().query('SELECT max(updated_at) AS last FROM cms_sections'),
     db().query(`SELECT data FROM cms_sections WHERE section = 'events'`),
     db().query('SELECT event_id, sum(attendees)::int AS n FROM event_rsvps GROUP BY event_id'),
+    db().query('SELECT count(*)::int AS total, count(*) FILTER (WHERE NOT followed_up)::int AS pending FROM connect_cards'),
   ]);
   const today = new Date().toISOString().slice(0, 10);
   const events = (e.rows[0]?.data ?? []) as ChurchEvent[];
@@ -171,6 +190,7 @@ admin.get('/stats', h(async (_req, res) => {
   res.json({
     messages: m.rows[0].total, unread: m.rows[0].unread, subscribers: u.rows[0].n,
     upcomingEvents: upcomingIds.size, lastUpdated: s.rows[0].last,
+    connectTotal: cc.rows[0].total, connectPending: cc.rows[0].pending,
     upcomingRsvps: r.rows.filter((x) => upcomingIds.has(x.event_id)).reduce((a, x) => a + x.n, 0),
   });
 }));
@@ -287,6 +307,32 @@ admin.delete('/media', h(async (req, res) => {
   const ok = await deleteImage(String(req.query.url ?? ''));
   if (!ok) return res.status(400).json({ error: 'Invalid file.' });
   res.sendStatus(204);
+}));
+
+// --- Let's Connect cards ---
+admin.get('/connect', h(async (_req, res) => {
+  const { rows } = await db().query('SELECT * FROM connect_cards ORDER BY created_at DESC LIMIT 5000');
+  res.json({ cards: rows });
+}));
+admin.patch('/connect/:id', h(async (req, res) => {
+  const id = Number(req.params.id);
+  if (typeof req.body?.followedUp === 'boolean') await db().query('UPDATE connect_cards SET followed_up = $2 WHERE id = $1', [id, req.body.followedUp]);
+  if (typeof req.body?.notes === 'string') await db().query('UPDATE connect_cards SET notes = $2 WHERE id = $1', [id, str(req.body.notes, 4000) || null]);
+  res.sendStatus(204);
+}));
+admin.delete('/connect/:id', h(async (req, res) => {
+  await db().query('DELETE FROM connect_cards WHERE id = $1', [Number(req.params.id)]);
+  res.sendStatus(204);
+}));
+admin.get('/connect.csv', h(async (_req, res) => {
+  const { rows } = await db().query('SELECT * FROM connect_cards ORDER BY created_at');
+  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = 'submitted_at,name,phone,email,residence,gender,age_group,heard_via,intention,contact_by,followed_up,notes';
+  const body = rows.map((r) => [new Date(r.created_at).toISOString(), r.name, r.phone, r.email, r.residence, r.gender, r.age_group,
+    r.heard_via, r.intention, r.contact_pref, r.followed_up ? 'yes' : 'no', r.notes].map(esc).join(','));
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="lets-connect-cards.csv"');
+  res.send([head, ...body].join('\n'));
 }));
 
 // --- Event RSVPs ---

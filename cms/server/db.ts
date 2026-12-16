@@ -86,6 +86,21 @@ async function initDb() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
     CREATE INDEX IF NOT EXISTS event_rsvps_event ON event_rsvps (event_id);
+    CREATE TABLE IF NOT EXISTS connect_cards (
+      id           SERIAL PRIMARY KEY,
+      name         TEXT NOT NULL,
+      phone        TEXT,
+      residence    TEXT,
+      email        TEXT,
+      gender       TEXT NOT NULL,
+      age_group    TEXT NOT NULL,
+      heard_via    TEXT NOT NULL,
+      intention    TEXT NOT NULL,
+      contact_pref TEXT NOT NULL,
+      followed_up  BOOLEAN NOT NULL DEFAULT false,
+      notes        TEXT,
+      created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
     CREATE TABLE IF NOT EXISTS rate_limits (
       key TEXT NOT NULL,
       at  TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -105,6 +120,17 @@ async function initDb() {
      ON CONFLICT (section) DO NOTHING`,
     [JSON.stringify(defaults)],
   );
+
+  // One-time switch from the old external "Let's Connect" form to the built-in card.
+  // Only rewrites links that still point at the old form; anything you've changed is left alone.
+  await q.query(`
+    UPDATE cms_sections SET data = jsonb_set(data, '{connectUrl}', '"/connect"')
+    WHERE section = 'settings' AND data->>'connectUrl' LIKE '%ct.centralgospel.com/letsconnect%';
+    UPDATE cms_sections SET data = (
+      SELECT jsonb_agg(CASE WHEN r->>'url' LIKE '%ct.centralgospel.com/letsconnect%' THEN jsonb_set(r, '{url}', '"/connect"') ELSE r END)
+      FROM jsonb_array_elements(data) r)
+    WHERE section = 'resources' AND data::text LIKE '%ct.centralgospel.com/letsconnect%';
+  `);
 
   // First boot: create the initial admin from env, if no users exist.
   const { rows } = await q.query('SELECT count(*)::int AS n FROM admin_users');

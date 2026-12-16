@@ -14,6 +14,7 @@ import Give from './components/Give';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import NextServiceBanner from './components/NextServiceBanner';
+import ConnectModal from './components/ConnectForm';
 
 function Site() {
   const { loading } = useContent();
@@ -49,6 +50,7 @@ function Site() {
       </main>
       <Footer />
       <NextServiceBanner />
+      <ConnectModal />
     </div>
   );
 }

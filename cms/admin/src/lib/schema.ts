@@ -41,7 +41,7 @@ export const SECTIONS: SectionDef[] = [
     fields: [
       t('churchName', 'Church name', { required: true }), t('parentName', 'Parent church'), t('shortTag', 'Tagline under the name'),
       { key: 'logo', label: 'Logo', type: 'image', help: 'Transparent PNG works best.' },
-      url('liveStreamUrl', 'Live stream link'), url('connectUrl', '“Let’s Connect” form link'),
+      url('liveStreamUrl', 'Live stream link'), { key: 'connectUrl', label: '“Let’s Connect” link', type: 'text', help: 'Leave as /connect to use the built-in card (responses appear under Let’s Connect). Or paste an external form link.' },
     ],
   },
   {

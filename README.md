@@ -62,6 +62,10 @@ Also:
 - **Gallery**: albums of photos and videos, filtered by category, plus Photos and Videos views across the whole site.
   Videos can be uploaded (MP4/WebM/MOV, up to 300 MB, sent straight to Vercel Blob) or pasted as YouTube, TikTok,
   Facebook or Instagram links. Each album has a share link (`/gallery/<id>`).
+- **Let's Connect**: the visitor card (name, phone, residence, email, gender, age group, how they heard, what applies,
+  how to contact them), opened from the menu button, the Next Steps card or `/connect`. Admin list with
+  follow-up status, notes, one-tap Call / WhatsApp / SMS / Email and CSV export. Set *Site Settings → Let's Connect link*
+  to an external URL to use another form instead.
 - **Event RSVPs**: who registered for each event, people expected, CSV export.
 - **Messages**: the "Write To Us" inbox, with read/unread, reply by email and delete. Optional email alerts via SMTP.
 - **Subscribers**: newsletter sign-ups, with search, delete and CSV export.
@@ -86,6 +90,7 @@ Public (CORS-restricted to `CORS_ORIGINS`):
 | GET | `/api/site` | All content sections (`SiteContent`, see `shared/types.ts`) |
 | POST | `/api/contact` | `{ name, email, phone?, subject, message }`. Rate limited 5 per 10 min per IP, with a honeypot field |
 | POST | `/api/newsletter` | `{ email }` |
+| POST | `/api/connect` | Let's Connect card (see `shared/connect.ts`). Rate limited 5 per 10 min, honeypot |
 | POST | `/api/events/:id/rsvp` | `{ name, phone, email?, attendees }`. Rate limited, honeypot; same phone updates its entry |
 | GET | `/api/health`, `/api/health/db` | Health checks |
 | GET | `/uploads/…` | Uploaded images (local dev only; on Vercel images have Blob CDN URLs) |
@@ -98,7 +103,7 @@ Admin (Bearer JWT from `POST /api/auth/login`, valid 12 h; login rate limited 10
 `GET|POST /api/admin/users` · `PATCH|DELETE /api/admin/users/:id` (admins only)
 
 Database tables are created automatically on the first request: `cms_sections` (one JSONB
-row per section), `admin_users`, `contact_messages`, `newsletter_subscribers`, `event_rsvps`, `rate_limits`.
+row per section), `admin_users`, `contact_messages`, `newsletter_subscribers`, `event_rsvps`, `connect_cards`, `rate_limits`.
 Rate limits live in Postgres so they hold across serverless instances.
 
 ## Deploying to Vercel

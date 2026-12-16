@@ -39,3 +39,7 @@ export const asset = (url?: string) =>
 /** POST /api/events/:id/rsvp — "I'll attend" registration. */
 export const sendRsvp = (eventId: string, body: import('../../../shared/types').RsvpRequest) =>
   request<{ ok: true; updated: boolean }>(`/api/events/${encodeURIComponent(eventId)}/rsvp`, { method: 'POST', body: JSON.stringify(body) });
+
+/** POST /api/connect — the "Let's Connect" card. */
+export const sendConnect = (body: import('../../../shared/connect').ConnectRequest) =>
+  request<void>('/api/connect', { method: 'POST', body: JSON.stringify(body) });

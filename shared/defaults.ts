@@ -12,7 +12,7 @@ export const defaults: SiteContent = {
     shortTag: 'ICGC · Accra',
     logo: '/logo.png',
     liveStreamUrl: 'https://christtemple.online.church/',
-    connectUrl: 'https://ct.centralgospel.com/letsconnect/',
+    connectUrl: '/connect', // built-in Let's Connect card
   },
 
   hero: {
@@ -104,7 +104,7 @@ export const defaults: SiteContent = {
       url: 'https://ct.centralgospel.com/wp-content/uploads/2025/01/JESUS-DECLARATION-2025-2.pdf' },
     { id: 'r3', title: 'Let’s Connect', icon: 'HeartHandshake', ctaText: 'Connect',
       description: 'New here? Share your details and our team will reach out to you.',
-      url: 'https://ct.centralgospel.com/letsconnect/' },
+      url: '/connect' },
     { id: 'r4', title: 'First Steps in Christ', icon: 'Footprints', ctaText: 'Read Guide',
       description: 'A simple guide for anyone beginning their journey of faith.',
       url: 'https://ct.centralgospel.com/wp-content/uploads/2024/10/First-Steps-in-Christ-Portrait.pdf' },

@@ -15,6 +15,25 @@ function getTransport() {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+/** Emails the church office about a new Let's Connect card. Skipped if SMTP isn't configured. */
+export async function notifyNewConnect(c: { name: string; phone?: string; email?: string; residence?: string; intention: string; contactPref: string; heardVia: string; ageGroup: string; gender: string }) {
+  if (!configured()) return;
+  const lines = [
+    `Name: ${c.name}`, c.phone && `Phone: ${c.phone}`, c.email && `Email: ${c.email}`, c.residence && `Lives in: ${c.residence}`,
+    `Gender / age: ${c.gender}, ${c.ageGroup}`, `Heard via: ${c.heardVia}`, `Wants: ${c.intention}`, `Contact by: ${c.contactPref}`,
+  ].filter(Boolean) as string[];
+  try {
+    await getTransport().sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER, to: process.env.NOTIFY_EMAIL, replyTo: c.email || undefined,
+      subject: `[Let's Connect] ${c.name} — ${c.intention}`,
+      text: lines.join('\n'),
+      html: lines.map((l) => `<p style="margin:2px 0">${esc(l)}</p>`).join(''),
+    });
+  } catch (err) {
+    console.error('[mail] failed to send connect notification:', (err as Error).message);
+  }
+}
+
 /** Emails the church office about a new website message. Silently skipped if SMTP isn't configured. */
 export async function notifyNewMessage(m: { name: string; email: string; phone?: string; subject: string; message: string }) {
   if (!configured()) return;

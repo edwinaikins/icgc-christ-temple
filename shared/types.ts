@@ -14,7 +14,7 @@ export interface Settings {
   shortTag: string;          // "ICGC · Accra"
   logo: string;              // URL
   liveStreamUrl: string;
-  connectUrl: string;        // "Let's Connect" form
+  connectUrl: string;        // "Let's Connect": "/connect" opens the built-in card; or an external form URL
 }
 
 export interface Hero {

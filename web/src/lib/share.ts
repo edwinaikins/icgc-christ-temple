@@ -25,6 +25,7 @@ export function consumeDeepLinkId(prefix: string): string | null {
   const path = window.location.pathname.replace(/\/+$/, '');
   const m = path.match(new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/([^/]+)$`));
   if (!m) return null;
+  if (!prefix && m[1] !== 'connect') return null; // only /connect is a top-level deep link
   window.history.replaceState({}, '', '/');
   return decodeURIComponent(m[1]);
 }

@@ -4,6 +4,7 @@ import { Menu, X, HeartHandshake } from 'lucide-react';
 import Brand from './Brand';
 import { useSite } from '../context/ContentContext';
 import { hasGalleryContent } from './Gallery';
+import { ConnectLink } from './ConnectForm';
 
 export const NAV_ITEMS = [
   { label: 'Who We Are', id: 'who-we-are' },
@@ -56,10 +57,10 @@ export default function Navbar() {
             className="px-4 py-2.5 rounded bg-card border border-line text-gray-200 hover:text-gold hover:border-gold/50 transition-all flex items-center gap-2 hover:scale-105 font-sans text-[10px] font-black uppercase tracking-widest">
             <span className="live-dot" /> Watch Live
           </a>
-          <a href={settings.connectUrl} target="_blank" rel="noopener noreferrer"
+          <ConnectLink url={settings.connectUrl}
             className="px-5 py-2.5 rounded border border-gold text-gold font-sans text-xs font-black tracking-widest uppercase hover:bg-gold hover:text-black transition-all duration-300 shadow-[0_0_10px_rgba(212,175,55,0.1)] hover:shadow-[0_0_20px_rgba(212,175,55,0.4)] active:scale-95 flex items-center gap-1.5">
             <HeartHandshake className="w-3.5 h-3.5" /> Let’s Connect
-          </a>
+          </ConnectLink>
         </div>
 
         <button onClick={() => setOpen(!open)} aria-label="Menu" className="xl:hidden text-gray-300 hover:text-gold transition-colors p-2 cursor-pointer">
@@ -83,10 +84,10 @@ export default function Navbar() {
                 className="w-full py-3 rounded bg-card border border-line text-white font-sans text-sm font-black tracking-widest uppercase flex items-center justify-center gap-2">
                 <span className="live-dot" /> Watch Live
               </a>
-              <a href={settings.connectUrl} target="_blank" rel="noopener noreferrer"
+              <ConnectLink url={settings.connectUrl} onOpen={() => setOpen(false)}
                 className="w-full py-3 rounded bg-gold text-black font-sans text-sm font-black tracking-widest uppercase hover:bg-gold-dark transition-all flex items-center justify-center gap-2">
                 <HeartHandshake className="w-4 h-4" /> Let’s Connect
-              </a>
+              </ConnectLink>
             </div>
           </motion.div>
         )}

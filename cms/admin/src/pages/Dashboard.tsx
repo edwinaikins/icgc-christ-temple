@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
-import { CalendarDays, ExternalLink, Inbox, Mail, PenSquare, Clock } from 'lucide-react';
+import { HeartHandshake, CalendarDays, ExternalLink, Inbox, Mail, PenSquare, Clock } from 'lucide-react';
 import { api, fmtDate, SITE_URL } from '../lib/api';
 import { navigate } from '../lib/store';
 import { PageHeader } from '../components/Layout';
 
-interface Stats { messages: number; unread: number; subscribers: number; upcomingEvents: number; upcomingRsvps: number; lastUpdated: string }
+interface Stats { messages: number; unread: number; subscribers: number; upcomingEvents: number; upcomingRsvps: number; connectTotal: number; connectPending: number; lastUpdated: string }
 
 export default function Dashboard() {
   const [s, setS] = useState<Stats | null>(null);
   useEffect(() => { api<Stats>('/admin/stats').then(setS).catch(() => {}); }, []);
 
   const tiles = [
+    { label: 'New people to follow up', value: s?.connectPending, sub: `${s?.connectTotal ?? '–'} Let’s Connect cards`, icon: HeartHandshake, to: 'connect' },
     { label: 'Unread messages', value: s?.unread, sub: `${s?.messages ?? '–'} total`, icon: Inbox, to: 'inbox' },
     { label: 'Upcoming events', value: s?.upcomingEvents, sub: `${s?.upcomingRsvps ?? '–'} people registered`, icon: CalendarDays, to: 'content/events' },
     { label: 'Subscribers', value: s?.subscribers, sub: 'newsletter', icon: Mail, to: 'subscribers' },
@@ -24,7 +25,7 @@ export default function Dashboard() {
     <>
       <PageHeader title="Dashboard" description="Welcome. Everything you change here updates the website within about a minute."
         actions={<a href={SITE_URL} target="_blank" rel="noopener noreferrer" className="btn btn-ghost"><ExternalLink className="w-4 h-4" /> View website</a>} />
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {tiles.map((t) => (
           <button key={t.label} onClick={() => navigate(t.to)} className="card p-5 text-left hover:border-gold/50 transition-colors cursor-pointer">
             <div className="flex items-center justify-between mb-3">

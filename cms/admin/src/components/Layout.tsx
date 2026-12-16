@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { CalendarCheck, ExternalLink, Image, Inbox, LayoutDashboard, LogOut, Mail, Menu, UserCog, Users, X } from 'lucide-react';
+import { CalendarCheck, HeartHandshake, ExternalLink, Image, Inbox, LayoutDashboard, LogOut, Mail, Menu, UserCog, Users, X } from 'lucide-react';
 import { SECTIONS } from '../lib/schema';
 import { SITE_URL, api } from '../lib/api';
 import { navigate, useRoute, useStore } from '../lib/store';
@@ -11,9 +11,10 @@ export default function Layout({ user, onLogout, children }: { user: User; onLog
   const { dirty } = useStore();
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [newPeople, setNewPeople] = useState(0);
 
   useEffect(() => {
-    const load = () => api<{ unread: number }>('/admin/stats').then((s) => setUnread(s.unread)).catch(() => {});
+    const load = () => api<{ unread: number; connectPending: number }>('/admin/stats').then((s) => { setUnread(s.unread); setNewPeople(s.connectPending); }).catch(() => {});
     load(); const t = setInterval(load, 60_000); return () => clearInterval(t);
   }, [current]);
   useEffect(() => setOpen(false), [current]);
@@ -48,6 +49,7 @@ export default function Layout({ user, onLogout, children }: { user: User; onLog
       <div className="flex-1 overflow-y-auto px-2 py-3">
         {item('dashboard', 'Dashboard', <LayoutDashboard className="w-4 h-4" />)}
         {item('inbox', 'Messages', <Inbox className="w-4 h-4" />, unread)}
+        {item('connect', "Let's Connect", <HeartHandshake className="w-4 h-4" />, newPeople)}
         {item('rsvps', 'Event RSVPs', <CalendarCheck className="w-4 h-4" />)}
         {item('subscribers', 'Subscribers', <Mail className="w-4 h-4" />)}
         {item('media', 'Media Library', <Image className="w-4 h-4" />)}
