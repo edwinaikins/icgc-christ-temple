@@ -21,11 +21,11 @@ export const facebookShareUrl = (url: string) => `https://www.facebook.com/share
 export const xShareUrl = (title: string, url: string) => `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`;
 
 /** consumeDeepLinkId('/events') on ".../events/abc" → "abc" (once). */
-export function consumeDeepLinkId(prefix: string): string | null {
+export function consumeDeepLinkId(prefix: string, only?: string): string | null {
   const path = window.location.pathname.replace(/\/+$/, '');
   const m = path.match(new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/([^/]+)$`));
   if (!m) return null;
-  if (!prefix && m[1] !== 'connect') return null; // only /connect is a top-level deep link
+  if (only !== undefined && m[1] !== only) return null; // e.g. consumeDeepLinkId('', 'connect') for /connect
   window.history.replaceState({}, '', '/');
   return decodeURIComponent(m[1]);
 }

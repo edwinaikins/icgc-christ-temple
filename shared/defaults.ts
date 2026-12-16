@@ -110,7 +110,7 @@ export const defaults: SiteContent = {
       url: 'https://ct.centralgospel.com/wp-content/uploads/2024/10/First-Steps-in-Christ-Portrait.pdf' },
     { id: 'r5', title: 'Testimonies', icon: 'Sparkles', ctaText: 'Share Yours',
       description: 'Share what God has done in your life and encourage others.',
-      url: 'https://ct.centralgospel.com/testimony' },
+      url: '/testimony' },
     { id: 'r6', title: 'Prayer Request', icon: 'HandHeart', ctaText: 'Request Prayer',
       description: 'Let us stand with you in prayer. Send us your request.',
       url: 'https://ct.centralgospel.com/prayer-request/' },

@@ -43,3 +43,7 @@ export const sendRsvp = (eventId: string, body: import('../../../shared/types').
 /** POST /api/connect — the "Let's Connect" card. */
 export const sendConnect = (body: import('../../../shared/connect').ConnectRequest) =>
   request<void>('/api/connect', { method: 'POST', body: JSON.stringify(body) });
+
+/** POST /api/testimony — "Share your testimony". */
+export const sendTestimony = (body: import('../../../shared/testimony').TestimonyRequest) =>
+  request<void>('/api/testimony', { method: 'POST', body: JSON.stringify(body) });

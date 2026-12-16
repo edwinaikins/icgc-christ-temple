@@ -4,7 +4,8 @@ import multer from 'multer';
 import { defaults } from '../../shared/defaults';
 import { db, ensureDb, isSection, SECTIONS } from './db';
 import { rateLimit, requireAdmin, requireAuth, signToken, type AuthedRequest, type AuthUser } from './auth';
-import { notifyNewConnect, notifyNewMessage } from './mail';
+import { notifyNewConnect, notifyNewMessage, notifyNewTestimony } from './mail';
+import { validateTestimony, type TestimonyRequest } from '../../shared/testimony';
 import { validateConnect, type ConnectRequest } from '../../shared/connect';
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { deleteImage, IMAGE_TYPES, listImages, MAX_VIDEO_BYTES, MEDIA_TYPES, saveImage, UPLOADS_DIR, uploadPath, usingBlob, VIDEO_TYPES } from './storage';
@@ -116,6 +117,17 @@ app.post('/api/connect', rateLimit('connect', 5, 10 * 60e3), h(async (req, res) 
   res.sendStatus(204);
 }));
 
+app.post('/api/testimony', rateLimit('testimony', 5, 10 * 60e3), h(async (req, res) => {
+  const b = (req.body ?? {}) as Partial<TestimonyRequest>;
+  if (b.website) return res.sendStatus(204); // honeypot
+  const t = { testimony: str(b.testimony, 5000), name: str(b.name, 120), contact: str(b.contact, 254) };
+  const err = validateTestimony(t);
+  if (err) return res.status(400).json({ error: err });
+  await db().query('INSERT INTO testimonies (testimony, name, contact) VALUES ($1,$2,$3)', [t.testimony, t.name || null, t.contact || null]);
+  await notifyNewTestimony(t);
+  res.sendStatus(204);
+}));
+
 app.post('/api/contact', rateLimit('contact', 5, 10 * 60e3), h(async (req, res) => {
   const b = req.body ?? {};
   if (b.website) return res.sendStatus(204); // honeypot: bots fill hidden fields
@@ -176,13 +188,14 @@ const admin = express.Router();
 admin.use(requireAuth);
 
 admin.get('/stats', h(async (_req, res) => {
-  const [m, u, s, e, r, cc] = await Promise.all([
+  const [m, u, s, e, r, cc, tt] = await Promise.all([
     db().query('SELECT count(*)::int AS total, count(*) FILTER (WHERE NOT is_read)::int AS unread FROM contact_messages'),
     db().query('SELECT count(*)::int AS n FROM newsletter_subscribers'),
     db().query('SELECT max(updated_at) AS last FROM cms_sections'),
     db().query(`SELECT data FROM cms_sections WHERE section = 'events'`),
     db().query('SELECT event_id, sum(attendees)::int AS n FROM event_rsvps GROUP BY event_id'),
     db().query('SELECT count(*)::int AS total, count(*) FILTER (WHERE NOT followed_up)::int AS pending FROM connect_cards'),
+    db().query('SELECT count(*)::int AS total, count(*) FILTER (WHERE NOT reviewed)::int AS fresh FROM testimonies'),
   ]);
   const today = new Date().toISOString().slice(0, 10);
   const events = (e.rows[0]?.data ?? []) as ChurchEvent[];
@@ -191,6 +204,7 @@ admin.get('/stats', h(async (_req, res) => {
     messages: m.rows[0].total, unread: m.rows[0].unread, subscribers: u.rows[0].n,
     upcomingEvents: upcomingIds.size, lastUpdated: s.rows[0].last,
     connectTotal: cc.rows[0].total, connectPending: cc.rows[0].pending,
+    testimoniesTotal: tt.rows[0].total, testimoniesNew: tt.rows[0].fresh,
     upcomingRsvps: r.rows.filter((x) => upcomingIds.has(x.event_id)).reduce((a, x) => a + x.n, 0),
   });
 }));
@@ -333,6 +347,29 @@ admin.get('/connect.csv', h(async (_req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="lets-connect-cards.csv"');
   res.send([head, ...body].join('\n'));
+}));
+
+// --- Testimonies ---
+admin.get('/testimonies', h(async (_req, res) => {
+  const { rows } = await db().query('SELECT * FROM testimonies ORDER BY created_at DESC LIMIT 5000');
+  res.json({ testimonies: rows });
+}));
+admin.patch('/testimonies/:id', h(async (req, res) => {
+  await db().query('UPDATE testimonies SET reviewed = $2 WHERE id = $1', [Number(req.params.id), !!req.body?.reviewed]);
+  res.sendStatus(204);
+}));
+admin.delete('/testimonies/:id', h(async (req, res) => {
+  await db().query('DELETE FROM testimonies WHERE id = $1', [Number(req.params.id)]);
+  res.sendStatus(204);
+}));
+admin.get('/testimonies.csv', h(async (_req, res) => {
+  const { rows } = await db().query('SELECT * FROM testimonies ORDER BY created_at');
+  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = ['submitted_at,name,contact,testimony,reviewed',
+    ...rows.map((r) => [new Date(r.created_at).toISOString(), r.name, r.contact, r.testimony, r.reviewed ? 'yes' : 'no'].map(esc).join(','))];
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="testimonies.csv"');
+  res.send(lines.join('\n'));
 }));
 
 // --- Event RSVPs ---

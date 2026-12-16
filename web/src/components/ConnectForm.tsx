@@ -7,20 +7,21 @@ import {
 import { useSite } from '../context/ContentContext';
 import { asset, hasBackend, sendConnect } from '../lib/api';
 import { consumeDeepLinkId } from '../lib/share';
+import { builtInForm, onOpenForm, openForm } from '../lib/forms';
 
-const OPEN_EVENT = 'open-connect';
-export const openConnect = () => window.dispatchEvent(new Event(OPEN_EVENT));
+export const openConnect = () => openForm('connect');
 
-/** True when a Let's Connect URL means "use the built-in card". */
-export const isBuiltInConnect = (url?: string) => !url || url === CONNECT_PATH || url.endsWith(CONNECT_PATH);
+/** True when a link opens one of the built-in forms (/connect, /testimony). An empty Let's Connect link also means the built-in card. */
+export const isBuiltInConnect = (url?: string) => !url || builtInForm(url) !== null;
 
 /**
  * A link that opens the built-in Let's Connect card when it points at /connect,
  * otherwise behaves as a normal external link. Use wherever a connect URL is shown.
  */
 export function ConnectLink({ url, className, children, onOpen }: { url?: string; className?: string; children: ReactNode; onOpen?: () => void }) {
-  if (isBuiltInConnect(url) && hasBackend) {
-    return <a href={CONNECT_PATH} className={className} onClick={(e: MouseEvent) => { e.preventDefault(); onOpen?.(); openConnect(); }}>{children}</a>;
+  const form = url ? builtInForm(url) : 'connect';
+  if (form && hasBackend) {
+    return <a href={url || CONNECT_PATH} className={className} onClick={(e: MouseEvent) => { e.preventDefault(); onOpen?.(); openForm(form); }}>{children}</a>;
   }
   return <a href={url || '#contact'} target={url?.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className={className}>{children}</a>;
 }
@@ -39,9 +40,9 @@ export default function ConnectModal() {
 
   useEffect(() => {
     const show = () => { setOpen(true); setDone(false); setError(''); };
-    window.addEventListener(OPEN_EVENT, show);
-    if (consumeDeepLinkId('') === 'connect' && hasBackend) show(); // shared link https://<site>/connect
-    return () => window.removeEventListener(OPEN_EVENT, show);
+    const off = onOpenForm('connect', show);
+    if (hasBackend && consumeDeepLinkId('', 'connect')) show(); // shared link https://<site>/connect
+    return off;
   }, []);
   useEffect(() => {
     if (!open) return;

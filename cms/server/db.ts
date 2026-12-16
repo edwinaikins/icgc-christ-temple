@@ -101,6 +101,14 @@ async function initDb() {
       notes        TEXT,
       created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS testimonies (
+      id         SERIAL PRIMARY KEY,
+      testimony  TEXT NOT NULL,
+      name       TEXT,
+      contact    TEXT,
+      reviewed   BOOLEAN NOT NULL DEFAULT false,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
     CREATE TABLE IF NOT EXISTS rate_limits (
       key TEXT NOT NULL,
       at  TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -130,6 +138,13 @@ async function initDb() {
       SELECT jsonb_agg(CASE WHEN r->>'url' LIKE '%ct.centralgospel.com/letsconnect%' THEN jsonb_set(r, '{url}', '"/connect"') ELSE r END)
       FROM jsonb_array_elements(data) r)
     WHERE section = 'resources' AND data::text LIKE '%ct.centralgospel.com/letsconnect%';
+  `);
+  // Same for the old external testimony form → built-in /testimony.
+  await q.query(`
+    UPDATE cms_sections SET data = (
+      SELECT jsonb_agg(CASE WHEN r->>'url' LIKE '%ct.centralgospel.com/testimony%' THEN jsonb_set(r, '{url}', '"/testimony"') ELSE r END)
+      FROM jsonb_array_elements(data) r)
+    WHERE section = 'resources' AND data::text LIKE '%ct.centralgospel.com/testimony%';
   `);
 
   // First boot: create the initial admin from env, if no users exist.

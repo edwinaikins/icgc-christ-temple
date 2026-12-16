@@ -14,6 +14,7 @@ import Users from './pages/Users';
 import Account from './pages/Account';
 import Rsvps from './pages/Rsvps';
 import Connect from './pages/Connect';
+import Testimonies from './pages/Testimonies';
 
 export interface User { id: number; email: string; name: string; role: 'admin' | 'editor' }
 
@@ -50,6 +51,7 @@ function Page({ user }: { user: User }) {
     case 'subscribers': return <Subscribers />;
     case 'rsvps': return <Rsvps />;
     case 'connect': return <Connect />;
+    case 'testimonies': return <Testimonies />;
     case 'media': return <Media />;
     case 'users': return user.role === 'admin' ? <Users me={user} /> : <Dashboard />;
     case 'account': return <Account user={user} />;

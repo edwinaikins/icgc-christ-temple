@@ -15,6 +15,7 @@ import Contact from './components/Contact';
 import Footer from './components/Footer';
 import NextServiceBanner from './components/NextServiceBanner';
 import ConnectModal from './components/ConnectForm';
+import TestimonyModal from './components/TestimonyForm';
 
 function Site() {
   const { loading } = useContent();
@@ -51,6 +52,7 @@ function Site() {
       <Footer />
       <NextServiceBanner />
       <ConnectModal />
+      <TestimonyModal />
     </div>
   );
 }

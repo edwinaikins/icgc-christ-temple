@@ -34,6 +34,21 @@ export async function notifyNewConnect(c: { name: string; phone?: string; email?
   }
 }
 
+/** Emails the church office about a new testimony. Skipped if SMTP isn't configured. */
+export async function notifyNewTestimony(t: { testimony: string; name?: string; contact?: string }) {
+  if (!configured()) return;
+  try {
+    await getTransport().sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER, to: process.env.NOTIFY_EMAIL,
+      subject: `[Testimony] ${t.name || 'Anonymous'}`,
+      text: `${t.testimony}\n\n— ${t.name || 'Anonymous'}${t.contact ? `\n${t.contact}` : ''}`,
+      html: `<p style="white-space:pre-wrap">${esc(t.testimony)}</p><hr><p><b>${esc(t.name || 'Anonymous')}</b>${t.contact ? `<br>${esc(t.contact)}` : ''}</p>`,
+    });
+  } catch (err) {
+    console.error('[mail] failed to send testimony notification:', (err as Error).message);
+  }
+}
+
 /** Emails the church office about a new website message. Silently skipped if SMTP isn't configured. */
 export async function notifyNewMessage(m: { name: string; email: string; phone?: string; subject: string; message: string }) {
   if (!configured()) return;
