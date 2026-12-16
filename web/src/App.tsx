@@ -16,6 +16,7 @@ import Footer from './components/Footer';
 import NextServiceBanner from './components/NextServiceBanner';
 import ConnectModal from './components/ConnectForm';
 import TestimonyModal from './components/TestimonyForm';
+import PrayerModal from './components/PrayerForm';
 
 function Site() {
   const { loading } = useContent();
@@ -53,6 +54,7 @@ function Site() {
       <NextServiceBanner />
       <ConnectModal />
       <TestimonyModal />
+      <PrayerModal />
     </div>
   );
 }

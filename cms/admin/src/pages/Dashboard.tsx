@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { HeartHandshake, Sparkles, CalendarDays, ExternalLink, Inbox, Mail, PenSquare, Clock } from 'lucide-react';
+import { HandHeart, HeartHandshake, Sparkles, CalendarDays, ExternalLink, Inbox, Mail, PenSquare, Clock } from 'lucide-react';
 import { api, fmtDate, SITE_URL } from '../lib/api';
 import { navigate } from '../lib/store';
 import { PageHeader } from '../components/Layout';
 
-interface Stats { messages: number; unread: number; subscribers: number; upcomingEvents: number; upcomingRsvps: number; connectTotal: number; connectPending: number; testimoniesTotal: number; testimoniesNew: number; lastUpdated: string }
+interface Stats { messages: number; unread: number; subscribers: number; upcomingEvents: number; upcomingRsvps: number; connectTotal: number; connectPending: number; testimoniesTotal: number; testimoniesNew: number; prayerTotal: number; prayerPending: number; lastUpdated: string }
 
 export default function Dashboard() {
   const [s, setS] = useState<Stats | null>(null);
@@ -12,6 +12,7 @@ export default function Dashboard() {
 
   const tiles = [
     { label: 'New people to follow up', value: s?.connectPending, sub: `${s?.connectTotal ?? '–'} Let’s Connect cards`, icon: HeartHandshake, to: 'connect' },
+    { label: 'Prayer requests', value: s?.prayerPending, sub: `waiting · ${s?.prayerTotal ?? '–'} in total`, icon: HandHeart, to: 'prayer' },
     { label: 'New testimonies', value: s?.testimoniesNew, sub: `${s?.testimoniesTotal ?? '–'} shared in total`, icon: Sparkles, to: 'testimonies' },
     { label: 'Unread messages', value: s?.unread, sub: `${s?.messages ?? '–'} total`, icon: Inbox, to: 'inbox' },
     { label: 'Upcoming events', value: s?.upcomingEvents, sub: `${s?.upcomingRsvps ?? '–'} people registered`, icon: CalendarDays, to: 'content/events' },

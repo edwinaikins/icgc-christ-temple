@@ -98,7 +98,7 @@ export const SECTIONS: SectionDef[] = [
   {
     key: 'resources', title: 'Next Steps', group: 'Homepage', kind: 'list', itemName: 'resource', titleKey: 'title',
     description: 'Resource cards: downloads, forms and guides.',
-    fields: [t('title', 'Title', { required: true }), { key: 'icon', label: 'Icon', type: 'icon' }, ta('description', 'Description'), { key: 'url', label: 'Link', type: 'text', placeholder: 'https://… or /connect or /testimony', help: 'Use /connect for the Let’s Connect card or /testimony for the testimony form; anything else opens as a normal link.' }, t('ctaText', 'Button text', { placeholder: 'Download' })],
+    fields: [t('title', 'Title', { required: true }), { key: 'icon', label: 'Icon', type: 'icon' }, ta('description', 'Description'), { key: 'url', label: 'Link', type: 'text', placeholder: 'https://… or /connect, /testimony, /prayer', help: 'Use /connect (Let’s Connect card), /testimony (testimony form) or /prayer (prayer request form); anything else opens as a normal link.' }, t('ctaText', 'Button text', { placeholder: 'Download' })],
   },
   {
     key: 'watch', title: 'Watch & Listen', group: 'Homepage', kind: 'object',

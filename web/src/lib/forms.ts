@@ -1,14 +1,16 @@
 import { CONNECT_PATH } from '../../../shared/connect';
 import { TESTIMONY_PATH } from '../../../shared/testimony';
+import { PRAYER_PATH } from '../../../shared/prayer';
 
 /**
  * Built-in forms that open as a pop-up instead of a page:
  *   /connect   → Let's Connect card
  *   /testimony → Share your testimony
+ *   /prayer    → Prayer request
  * Any link (menu, Next Steps card, CMS) set to one of these paths opens the form.
  */
-export type BuiltInForm = 'connect' | 'testimony';
-const PATHS: Record<BuiltInForm, string> = { connect: CONNECT_PATH, testimony: TESTIMONY_PATH };
+export type BuiltInForm = 'connect' | 'testimony' | 'prayer';
+const PATHS: Record<BuiltInForm, string> = { connect: CONNECT_PATH, testimony: TESTIMONY_PATH, prayer: PRAYER_PATH };
 
 export function builtInForm(url?: string): BuiltInForm | null {
   if (!url) return null;

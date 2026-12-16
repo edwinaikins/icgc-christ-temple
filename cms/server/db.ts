@@ -109,6 +109,20 @@ async function initDb() {
       reviewed   BOOLEAN NOT NULL DEFAULT false,
       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS prayer_requests (
+      id             SERIAL PRIMARY KEY,
+      first_name     TEXT NOT NULL,
+      last_name      TEXT NOT NULL,
+      phone          TEXT,
+      email          TEXT NOT NULL,
+      request        TEXT NOT NULL,
+      for_loved_one  BOOLEAN NOT NULL DEFAULT false,
+      loved_one_name TEXT,
+      wants_contact  BOOLEAN NOT NULL DEFAULT false,
+      prayed         BOOLEAN NOT NULL DEFAULT false,
+      notes          TEXT,
+      created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
     CREATE TABLE IF NOT EXISTS rate_limits (
       key TEXT NOT NULL,
       at  TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -145,6 +159,13 @@ async function initDb() {
       SELECT jsonb_agg(CASE WHEN r->>'url' LIKE '%ct.centralgospel.com/testimony%' THEN jsonb_set(r, '{url}', '"/testimony"') ELSE r END)
       FROM jsonb_array_elements(data) r)
     WHERE section = 'resources' AND data::text LIKE '%ct.centralgospel.com/testimony%';
+  `);
+  // And the old prayer request page → built-in /prayer.
+  await q.query(`
+    UPDATE cms_sections SET data = (
+      SELECT jsonb_agg(CASE WHEN r->>'url' LIKE '%ct.centralgospel.com/prayer-request%' THEN jsonb_set(r, '{url}', '"/prayer"') ELSE r END)
+      FROM jsonb_array_elements(data) r)
+    WHERE section = 'resources' AND data::text LIKE '%ct.centralgospel.com/prayer-request%';
   `);
 
   // First boot: create the initial admin from env, if no users exist.

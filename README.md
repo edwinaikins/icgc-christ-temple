@@ -66,8 +66,12 @@ Also:
   how to contact them), opened from the menu button, the Next Steps card or `/connect`. Admin list with
   follow-up status, notes, one-tap Call / WhatsApp / SMS / Email and CSV export. Set *Site Settings → Let's Connect link*
   to an external URL to use another form instead.
+- **Prayer Requests**: confidential prayer request form (first/last name, phone, email, request, “for a loved one” with
+  their name, “want the prayer team to contact me”), opened from the Next Steps card or `/prayer`. Admin list with
+  To pray / Want contact / Prayed for, private notes, Call/Email and CSV export. Optional email alert to `PRAYER_EMAIL`
+  (falls back to `NOTIFY_EMAIL`).
 - **Testimonies**: “Praise Report” form (testimony, optional name and contact), opened from the Next Steps card or
-  `/testimony`. Admin list with new/reviewed, copy-to-share and CSV export. Any link set to `/connect` or `/testimony`
+  `/testimony`. Admin list with new/reviewed, copy-to-share and CSV export. Any link set to `/connect`, `/testimony` or `/prayer`
   opens the matching built-in form.
 - **Event RSVPs**: who registered for each event, people expected, CSV export.
 - **Messages**: the "Write To Us" inbox, with read/unread, reply by email and delete. Optional email alerts via SMTP.
@@ -94,6 +98,7 @@ Public (CORS-restricted to `CORS_ORIGINS`):
 | POST | `/api/contact` | `{ name, email, phone?, subject, message }`. Rate limited 5 per 10 min per IP, with a honeypot field |
 | POST | `/api/newsletter` | `{ email }` |
 | POST | `/api/connect` | Let's Connect card (see `shared/connect.ts`). Rate limited 5 per 10 min, honeypot |
+| POST | `/api/prayer` | Prayer request (see `shared/prayer.ts`). Rate limited, honeypot |
 | POST | `/api/testimony` | `{ testimony, name?, contact? }` (see `shared/testimony.ts`). Rate limited, honeypot |
 | POST | `/api/events/:id/rsvp` | `{ name, phone, email?, attendees }`. Rate limited, honeypot; same phone updates its entry |
 | GET | `/api/health`, `/api/health/db` | Health checks |
@@ -107,7 +112,7 @@ Admin (Bearer JWT from `POST /api/auth/login`, valid 12 h; login rate limited 10
 `GET|POST /api/admin/users` · `PATCH|DELETE /api/admin/users/:id` (admins only)
 
 Database tables are created automatically on the first request: `cms_sections` (one JSONB
-row per section), `admin_users`, `contact_messages`, `newsletter_subscribers`, `event_rsvps`, `connect_cards`, `testimonies`, `rate_limits`.
+row per section), `admin_users`, `contact_messages`, `newsletter_subscribers`, `event_rsvps`, `connect_cards`, `testimonies`, `prayer_requests`, `rate_limits`.
 Rate limits live in Postgres so they hold across serverless instances.
 
 ## Deploying to Vercel

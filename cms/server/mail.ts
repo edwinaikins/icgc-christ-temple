@@ -49,6 +49,23 @@ export async function notifyNewTestimony(t: { testimony: string; name?: string; 
   }
 }
 
+/** Emails the prayer team about a new prayer request. Skipped if SMTP isn't configured. */
+export async function notifyNewPrayer(p: { firstName: string; lastName: string; phone?: string; email: string; request: string; forLovedOne?: boolean; lovedOneName?: string; wantsContact?: boolean }) {
+  if (!configured()) return;
+  const name = `${p.firstName} ${p.lastName}`;
+  const meta = [p.forLovedOne && `For a loved one${p.lovedOneName ? `: ${p.lovedOneName}` : ''}`, p.wantsContact && 'Would like the prayer team to contact them'].filter(Boolean) as string[];
+  try {
+    await getTransport().sendMail({
+      from: process.env.SMTP_FROM || process.env.SMTP_USER, to: process.env.PRAYER_EMAIL || process.env.NOTIFY_EMAIL, replyTo: p.email,
+      subject: `[Prayer Request] ${name}${p.wantsContact ? ' — please contact' : ''}`,
+      text: `${p.request}\n\n${meta.join('\n')}\n\n— ${name}\n${p.email}${p.phone ? `\n${p.phone}` : ''}`,
+      html: `<p style="white-space:pre-wrap">${esc(p.request)}</p>${meta.map((m) => `<p><i>${esc(m)}</i></p>`).join('')}<hr><p><b>${esc(name)}</b><br>${esc(p.email)}${p.phone ? `<br>${esc(p.phone)}` : ''}</p>`,
+    });
+  } catch (err) {
+    console.error('[mail] failed to send prayer notification:', (err as Error).message);
+  }
+}
+
 /** Emails the church office about a new website message. Silently skipped if SMTP isn't configured. */
 export async function notifyNewMessage(m: { name: string; email: string; phone?: string; subject: string; message: string }) {
   if (!configured()) return;

@@ -4,7 +4,8 @@ import multer from 'multer';
 import { defaults } from '../../shared/defaults';
 import { db, ensureDb, isSection, SECTIONS } from './db';
 import { rateLimit, requireAdmin, requireAuth, signToken, type AuthedRequest, type AuthUser } from './auth';
-import { notifyNewConnect, notifyNewMessage, notifyNewTestimony } from './mail';
+import { notifyNewConnect, notifyNewMessage, notifyNewPrayer, notifyNewTestimony } from './mail';
+import { validatePrayer, type PrayerRequest } from '../../shared/prayer';
 import { validateTestimony, type TestimonyRequest } from '../../shared/testimony';
 import { validateConnect, type ConnectRequest } from '../../shared/connect';
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
@@ -128,6 +129,22 @@ app.post('/api/testimony', rateLimit('testimony', 5, 10 * 60e3), h(async (req, r
   res.sendStatus(204);
 }));
 
+app.post('/api/prayer', rateLimit('prayer', 5, 10 * 60e3), h(async (req, res) => {
+  const b = (req.body ?? {}) as Partial<PrayerRequest>;
+  if (b.website) return res.sendStatus(204); // honeypot
+  const p = {
+    firstName: str(b.firstName, 80), lastName: str(b.lastName, 80), phone: str(b.phone, 40), email: str(b.email, 254).toLowerCase(),
+    request: str(b.request, 5000), forLovedOne: !!b.forLovedOne, lovedOneName: b.forLovedOne ? str(b.lovedOneName, 120) : '', wantsContact: !!b.wantsContact,
+  };
+  const err = validatePrayer(p);
+  if (err) return res.status(400).json({ error: err });
+  await db().query(
+    `INSERT INTO prayer_requests (first_name,last_name,phone,email,request,for_loved_one,loved_one_name,wants_contact) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+    [p.firstName, p.lastName, p.phone || null, p.email, p.request, p.forLovedOne, p.lovedOneName || null, p.wantsContact]);
+  await notifyNewPrayer(p);
+  res.sendStatus(204);
+}));
+
 app.post('/api/contact', rateLimit('contact', 5, 10 * 60e3), h(async (req, res) => {
   const b = req.body ?? {};
   if (b.website) return res.sendStatus(204); // honeypot: bots fill hidden fields
@@ -188,7 +205,7 @@ const admin = express.Router();
 admin.use(requireAuth);
 
 admin.get('/stats', h(async (_req, res) => {
-  const [m, u, s, e, r, cc, tt] = await Promise.all([
+  const [m, u, s, e, r, cc, tt, pr] = await Promise.all([
     db().query('SELECT count(*)::int AS total, count(*) FILTER (WHERE NOT is_read)::int AS unread FROM contact_messages'),
     db().query('SELECT count(*)::int AS n FROM newsletter_subscribers'),
     db().query('SELECT max(updated_at) AS last FROM cms_sections'),
@@ -196,6 +213,7 @@ admin.get('/stats', h(async (_req, res) => {
     db().query('SELECT event_id, sum(attendees)::int AS n FROM event_rsvps GROUP BY event_id'),
     db().query('SELECT count(*)::int AS total, count(*) FILTER (WHERE NOT followed_up)::int AS pending FROM connect_cards'),
     db().query('SELECT count(*)::int AS total, count(*) FILTER (WHERE NOT reviewed)::int AS fresh FROM testimonies'),
+    db().query('SELECT count(*)::int AS total, count(*) FILTER (WHERE NOT prayed)::int AS pending FROM prayer_requests'),
   ]);
   const today = new Date().toISOString().slice(0, 10);
   const events = (e.rows[0]?.data ?? []) as ChurchEvent[];
@@ -205,6 +223,7 @@ admin.get('/stats', h(async (_req, res) => {
     upcomingEvents: upcomingIds.size, lastUpdated: s.rows[0].last,
     connectTotal: cc.rows[0].total, connectPending: cc.rows[0].pending,
     testimoniesTotal: tt.rows[0].total, testimoniesNew: tt.rows[0].fresh,
+    prayerTotal: pr.rows[0].total, prayerPending: pr.rows[0].pending,
     upcomingRsvps: r.rows.filter((x) => upcomingIds.has(x.event_id)).reduce((a, x) => a + x.n, 0),
   });
 }));
@@ -347,6 +366,32 @@ admin.get('/connect.csv', h(async (_req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="lets-connect-cards.csv"');
   res.send([head, ...body].join('\n'));
+}));
+
+// --- Prayer requests ---
+admin.get('/prayer', h(async (_req, res) => {
+  const { rows } = await db().query('SELECT * FROM prayer_requests ORDER BY created_at DESC LIMIT 5000');
+  res.json({ requests: rows });
+}));
+admin.patch('/prayer/:id', h(async (req, res) => {
+  const id = Number(req.params.id);
+  if (typeof req.body?.prayed === 'boolean') await db().query('UPDATE prayer_requests SET prayed = $2 WHERE id = $1', [id, req.body.prayed]);
+  if (typeof req.body?.notes === 'string') await db().query('UPDATE prayer_requests SET notes = $2 WHERE id = $1', [id, str(req.body.notes, 4000) || null]);
+  res.sendStatus(204);
+}));
+admin.delete('/prayer/:id', h(async (req, res) => {
+  await db().query('DELETE FROM prayer_requests WHERE id = $1', [Number(req.params.id)]);
+  res.sendStatus(204);
+}));
+admin.get('/prayer.csv', h(async (_req, res) => {
+  const { rows } = await db().query('SELECT * FROM prayer_requests ORDER BY created_at');
+  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = ['submitted_at,first_name,last_name,phone,email,request,for_loved_one,loved_one,wants_contact,prayed_for,notes',
+    ...rows.map((r) => [new Date(r.created_at).toISOString(), r.first_name, r.last_name, r.phone, r.email, r.request,
+      r.for_loved_one ? 'yes' : 'no', r.loved_one_name, r.wants_contact ? 'yes' : 'no', r.prayed ? 'yes' : 'no', r.notes].map(esc).join(','))];
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="prayer-requests.csv"');
+  res.send(lines.join('\n'));
 }));
 
 // --- Testimonies ---

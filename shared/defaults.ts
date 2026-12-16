@@ -113,7 +113,7 @@ export const defaults: SiteContent = {
       url: '/testimony' },
     { id: 'r6', title: 'Prayer Request', icon: 'HandHeart', ctaText: 'Request Prayer',
       description: 'Let us stand with you in prayer. Send us your request.',
-      url: 'https://ct.centralgospel.com/prayer-request/' },
+      url: '/prayer' },
   ],
 
   watch: {

@@ -47,3 +47,7 @@ export const sendConnect = (body: import('../../../shared/connect').ConnectReque
 /** POST /api/testimony — "Share your testimony". */
 export const sendTestimony = (body: import('../../../shared/testimony').TestimonyRequest) =>
   request<void>('/api/testimony', { method: 'POST', body: JSON.stringify(body) });
+
+/** POST /api/prayer — prayer request. */
+export const sendPrayer = (body: import('../../../shared/prayer').PrayerRequest) =>
+  request<void>('/api/prayer', { method: 'POST', body: JSON.stringify(body) });
