@@ -87,7 +87,7 @@ export default function Contact() {
                     <div><label className={label} htmlFor="c-email">Email</label><input id="c-email" type="email" required value={form.email} onChange={set('email')} placeholder="you@example.com" className={input} /></div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div><label className={label} htmlFor="c-phone">Phone</label><input id="c-phone" type="tel" value={form.phone} onChange={set('phone')} placeholder="+233 ..." className={input} /></div>
+                    <div><label className={label} htmlFor="c-phone">Phone</label><input id="c-phone" type="tel" value={form.phone} onChange={set('phone')} placeholder="e.g. 07958 029691" className={input} /></div>
                     <div><label className={label} htmlFor="c-subject">Subject</label>
                       <select id="c-subject" value={form.subject} onChange={set('subject')} className={input}>{SUBJECTS.map((s) => <option key={s}>{s}</option>)}</select></div>
                   </div>

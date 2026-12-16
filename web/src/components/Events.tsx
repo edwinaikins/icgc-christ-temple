@@ -235,7 +235,7 @@ function RsvpModal({ event, place, initial, onClose, onDone }: {
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setError('');
     if (f.name.trim().length < 2) return setError('Please enter your full name.');
-    if (!/^[+\d][\d\s()-]{6,}$/.test(f.phone.trim())) return setError('Please enter a valid phone number, e.g. 0244123456.');
+    if (!/^[+\d][\d\s()-]{6,}$/.test(f.phone.trim())) return setError('Please enter a valid phone number, e.g. 07958 029691.');
     setBusy(true);
     try {
       const r = await sendRsvp(event.id, { name: f.name.trim(), phone: f.phone.trim(), email: f.email.trim() || undefined, attendees: f.attendees, website: f.website });
@@ -270,7 +270,7 @@ function RsvpModal({ event, place, initial, onClose, onDone }: {
               <div className="relative"><User className="w-4 h-4 text-gray-600 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input className={input} placeholder="Full Name" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></div>
               <div className="relative"><Phone className="w-4 h-4 text-gray-600 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input className={input} type="tel" placeholder="Phone Number, e.g. 0244123456" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
+                <input className={input} type="tel" placeholder="Phone Number, e.g. 07958 029691" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></div>
               <div className="relative"><Mail className="w-4 h-4 text-gray-600 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input className={input} type="email" placeholder="Email (optional)" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></div>
               <div className="relative"><Users className="w-4 h-4 text-gray-600 absolute left-3 top-1/2 -translate-y-1/2" />

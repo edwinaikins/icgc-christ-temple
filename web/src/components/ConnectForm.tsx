@@ -119,8 +119,8 @@ export default function ConnectModal() {
 
                 <div className="space-y-5">
                   <label className="block">{q(1, 'Name', true)}<input className={input} autoComplete="name" value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="Your full name" /></label>
-                  <label className="block">{q(2, 'Phone Number')}<input className={input} type="tel" inputMode="tel" autoComplete="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} placeholder="e.g. 0244123456" /></label>
-                  <label className="block">{q(3, 'Place of Residence')}<input className={input} autoComplete="address-level2" value={f.residence} onChange={(e) => set('residence', e.target.value)} placeholder="e.g. Teshie, Accra" /></label>
+                  <label className="block">{q(2, 'Phone Number')}<input className={input} type="tel" inputMode="tel" autoComplete="tel" value={f.phone} onChange={(e) => set('phone', e.target.value)} placeholder="e.g. 07958 029691" /></label>
+                  <label className="block">{q(3, 'Place of Residence')}<input className={input} autoComplete="address-level2" value={f.residence} onChange={(e) => set('residence', e.target.value)} placeholder="e.g. Basildon, Essex" /></label>
                   <label className="block">{q(4, 'Email')}<input className={input} type="email" inputMode="email" autoComplete="email" value={f.email} onChange={(e) => set('email', e.target.value)} placeholder="you@example.com" /></label>
                 </div>
 

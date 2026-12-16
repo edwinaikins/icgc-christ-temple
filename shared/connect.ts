@@ -35,16 +35,22 @@ export function validateConnect(c: Partial<ConnectRequest>): string | null {
   if (!INTENTIONS.includes(c.intention as never)) return 'Please select what applies to you.';
   if (!CONTACT_PREFS.includes(c.contactPref as never)) return 'Please choose how we should connect with you.';
   const phone = s(c.phone), email = s(c.email);
-  if (phone && !/^[+\d][\d\s()-]{6,}$/.test(phone)) return 'Please enter a valid phone number, e.g. 0244123456.';
+  if (phone && !/^[+\d][\d\s()-]{6,}$/.test(phone)) return 'Please enter a valid phone number, e.g. 07958 029691.';
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Please enter a valid email address.';
   if (c.contactPref === 'Email' && !email) return 'You chose Email — please enter your email address.';
   if (c.contactPref !== 'Email' && !phone) return `You chose ${c.contactPref} — please enter your phone number.`;
   return null;
 }
 
-/** Ghana numbers → international form for WhatsApp links (0244… → 233244…). */
+/**
+ * Phone number → international digits for WhatsApp links.
+ * UK mobiles 07… (11 digits) → 447…, Ghana 0… (10 digits) → 233…, +/00 prefixes kept.
+ */
 export function waNumber(phone: string) {
-  const d = phone.replace(/\D/g, '');
+  let d = phone.replace(/[^\d+]/g, '');
+  if (d.startsWith('+')) return d.slice(1);
+  if (d.startsWith('00')) return d.slice(2);
+  if (d.startsWith('0') && d.length === 11) return `44${d.slice(1)}`;
   if (d.startsWith('0') && d.length === 10) return `233${d.slice(1)}`;
   return d;
 }
