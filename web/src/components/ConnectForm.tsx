@@ -8,6 +8,7 @@ import { useSite } from '../context/ContentContext';
 import { asset, hasBackend, sendConnect } from '../lib/api';
 import { consumeDeepLinkId } from '../lib/share';
 import { builtInForm, onOpenForm, openForm } from '../lib/forms';
+import { normalizeUrl } from '../../../shared/links';
 
 export const openConnect = () => openForm('connect');
 
@@ -23,7 +24,7 @@ export function ConnectLink({ url, className, children, onOpen }: { url?: string
   if (form && hasBackend) {
     return <a href={url || CONNECT_PATH} className={className} onClick={(e: MouseEvent) => { e.preventDefault(); onOpen?.(); openForm(form); }}>{children}</a>;
   }
-  return <a href={url || '#contact'} target={url?.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className={className}>{children}</a>;
+  return <a href={normalizeUrl(url) || '#contact'} target={normalizeUrl(url).startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" className={className}>{children}</a>;
 }
 
 type Form = Omit<ConnectRequest, 'gender' | 'ageGroup' | 'heardVia' | 'intention' | 'contactPref'> & Record<'gender' | 'ageGroup' | 'heardVia' | 'intention' | 'contactPref', string>;

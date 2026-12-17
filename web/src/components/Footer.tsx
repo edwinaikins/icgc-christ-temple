@@ -5,6 +5,7 @@ import { hasBackend, subscribeNewsletter } from '../lib/api';
 import Brand from './Brand';
 import SocialIcon from './SocialIcon';
 import { scrollToId } from './Navbar';
+import { normalizeUrl } from '../../../shared/links';
 
 const QUICK = [
   { label: 'Who We Are', id: 'who-we-are' },
@@ -50,13 +51,13 @@ export default function Footer() {
           </div>
           <div className="lg:col-span-3">
             <h4 className={heading}>ICGC Family</h4>
-            <ul className="space-y-3.5">{familyLinks.map((l) => <li key={l.label}><a href={l.url} target="_blank" rel="noopener noreferrer" className={link}>/ {l.label}</a></li>)}</ul>
+            <ul className="space-y-3.5">{familyLinks.map((l) => <li key={l.label}><a href={normalizeUrl(l.url)} target="_blank" rel="noopener noreferrer" className={link}>/ {l.label}</a></li>)}</ul>
           </div>
           <div className="lg:col-span-3">
             <h4 className={heading}>Stay Connected</h4>
             <div className="flex flex-wrap gap-3">
               {socials.map((s) => (
-                <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer" title={s.label}
+                <a key={s.url} href={normalizeUrl(s.url)} target="_blank" rel="noopener noreferrer" title={s.label}
                   className="w-11 h-11 rounded-full bg-card border border-line hover:border-gold/50 flex items-center justify-center text-gray-400 hover:text-gold transition-all duration-300 hover:shadow-[0_0_15px_rgba(212,175,55,0.25)] hover:scale-110">
                   <SocialIcon platform={s.platform} className="w-[18px] h-[18px]" />
                 </a>

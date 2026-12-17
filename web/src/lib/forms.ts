@@ -1,6 +1,7 @@
 import { CONNECT_PATH } from '../../../shared/connect';
 import { TESTIMONY_PATH } from '../../../shared/testimony';
 import { PRAYER_PATH } from '../../../shared/prayer';
+import { linkPath } from '../../../shared/links';
 
 /**
  * Built-in forms that open as a pop-up instead of a page:
@@ -14,7 +15,11 @@ const PATHS: Record<BuiltInForm, string> = { connect: CONNECT_PATH, testimony: T
 
 export function builtInForm(url?: string): BuiltInForm | null {
   if (!url) return null;
-  const path = url.replace(/^https?:\/\/[^/]+/, '').replace(/\/+$/, '');
+  // Only treat full links as built-in forms when they point at this site (or have no host at all).
+  const host = url.trim().match(/^(?:https?:\/\/)?([^/\s]+\.[a-z]{2,})(?=\/)/i)?.[1]?.replace(/^www\./i, '').toLowerCase();
+  if (host && typeof window !== 'undefined' && host !== window.location.hostname.replace(/^www\./i, '').toLowerCase()
+    && !/(^|\.)icgcsolictemple\.co\.uk$/.test(host)) return null;
+  const path = linkPath(url);
   return (Object.keys(PATHS) as BuiltInForm[]).find((k) => path === PATHS[k]) ?? null;
 }
 

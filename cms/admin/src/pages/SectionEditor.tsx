@@ -2,10 +2,34 @@ import { useEffect, useMemo, useState } from 'react';
 import { Loader2, RotateCcw, Save, Undo2 } from 'lucide-react';
 import { api, fmtDate } from '../lib/api';
 import { sectionByKey, validate } from '../lib/schema';
+import { linkPath, normalizeUrl } from '../../../../shared/links';
 import { useStore, type SectionMeta } from '../lib/store';
 import { FieldGrid, ListEditor } from '../components/Fields';
 import { PageHeader } from '../components/Layout';
 import { useToast } from '../components/Toast';
+
+const FORM_PATHS = ['/connect', '/testimony', '/prayer'];
+const OWN_SITE = /^https?:\/\/(www\.)?icgcsolictemple\.co\.uk\//i;
+
+/**
+ * Tidies every link before saving: adds a missing "https://" (so "www.x.com" doesn't
+ * become a path on our own site) and stores links to our built-in forms as just
+ * "/connect", "/testimony" or "/prayer".
+ */
+function tidyLinks<T>(v: T): T {
+  if (Array.isArray(v)) return v.map(tidyLinks) as T;
+  if (v && typeof v === 'object') {
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => {
+      if (typeof x === 'string' && /url$/i.test(k) && x.trim()) {
+        const fixed = normalizeUrl(x);
+        const path = linkPath(fixed);
+        return [k, OWN_SITE.test(fixed) && FORM_PATHS.includes(path) ? path : fixed];
+      }
+      return [k, tidyLinks(x)];
+    })) as T;
+  }
+  return v;
+}
 
 /** List sections whose items carry an `id` (see shared/types.ts). */
 const ID_SECTIONS = ['pillars', 'timeline', 'services', 'events', 'gallery', 'resources'];
@@ -30,8 +54,8 @@ export default function SectionEditor({ sectionKey }: { sectionKey?: string }) {
     const items = def.kind === 'list' ? draft : [draft];
     const errors = items.flatMap((it: any, i: number) => validate(def.fields, it, def.kind === 'list' ? `${def.itemName} #${i + 1}: ` : ''));
     if (errors.length) { toast('error', errors.slice(0, 3).join(' · ')); return; }
-    let data = draft;
-    if (def.kind === 'list' && def.sortBy) data = [...draft].sort((a, b) => String(a[def.sortBy!] ?? '').localeCompare(String(b[def.sortBy!] ?? '')) * (def.sortDesc ? -1 : 1));
+    let data = tidyLinks(draft);
+    if (def.kind === 'list' && def.sortBy) data = [...data].sort((a, b) => String(a[def.sortBy!] ?? '').localeCompare(String(b[def.sortBy!] ?? '')) * (def.sortDesc ? -1 : 1));
     setBusy(true);
     try {
       const r = await api<{ data: any; meta: SectionMeta }>(`/admin/content/${def.key}`, { method: 'PUT', json: { data } });

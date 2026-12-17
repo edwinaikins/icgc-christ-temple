@@ -2,6 +2,7 @@ import { asset } from '../lib/api';
 import { motion } from 'motion/react';
 import { useSite } from '../context/ContentContext';
 import { scrollToId } from './Navbar';
+import { normalizeUrl } from '../../../shared/links';
 
 const container = { hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.15, delayChildren: 0.2 } } };
 const item = { hidden: { y: 30, opacity: 0 }, visible: { y: 0, opacity: 1, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] as const } } };
@@ -54,7 +55,7 @@ export default function Hero() {
               className="w-full sm:w-auto px-8 py-4 bg-gradient-to-r from-gold to-gold-dark text-black font-sans font-black tracking-widest text-xs uppercase rounded transition-all duration-300 shadow-[0_4px_20px_rgba(212,175,55,0.25)] hover:shadow-[0_0_30px_rgba(212,175,55,0.55)] hover:scale-105 cursor-pointer">
               {hero.primaryCtaText}
             </button>
-            <a href={settings.liveStreamUrl} target="_blank" rel="noopener noreferrer"
+            <a href={normalizeUrl(settings.liveStreamUrl)} target="_blank" rel="noopener noreferrer"
               className="w-full sm:w-auto px-8 py-4 bg-card border border-emerald/60 hover:border-gold text-white font-sans font-black tracking-widest text-xs uppercase rounded transition-all duration-300 hover:shadow-[0_0_15px_rgba(212,175,55,0.15)] hover:scale-105 flex items-center justify-center gap-2">
               <span className="live-dot" /> {hero.secondaryCtaText}
             </a>

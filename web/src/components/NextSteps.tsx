@@ -4,6 +4,7 @@ import SectionHeader, { Reveal } from './SectionHeader';
 import Icon from './Icon';
 import { ConnectLink } from './ConnectForm';
 import { builtInForm } from '../lib/forms';
+import { normalizeUrl } from '../../../shared/links';
 
 export default function NextSteps() {
   const { resources } = useSite();
@@ -28,7 +29,7 @@ export default function NextSteps() {
                 </span>
               </ConnectLink>
               ) : (
-              <a href={r.url} target="_blank" rel="noopener noreferrer"
+              <a href={normalizeUrl(r.url)} target="_blank" rel="noopener noreferrer"
                 className="group h-full flex flex-col bg-card border border-line rounded-lg p-7 transition-all duration-300 hover:border-gold hover:-translate-y-1 hover:shadow-[0_0_25px_rgba(212,175,55,0.22)]">
                 <div className="w-12 h-12 rounded-full bg-ink border border-gold/25 flex items-center justify-center mb-5 group-hover:bg-emerald/30 transition-colors">
                   <Icon name={r.icon} className="w-5 h-5 text-gold" />

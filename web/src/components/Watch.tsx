@@ -2,6 +2,7 @@ import { Play } from 'lucide-react';
 import { useSite } from '../context/ContentContext';
 import SectionHeader, { Reveal } from './SectionHeader';
 import SocialIcon from './SocialIcon';
+import { normalizeUrl } from '../../../shared/links';
 
 export default function Watch() {
   const { watch, settings } = useSite();
@@ -29,11 +30,11 @@ export default function Watch() {
               </h3>
               <p className="font-sans text-gray-400 leading-relaxed mb-7">{watch.description}</p>
               <div className="grid gap-3">
-                <a href={settings.liveStreamUrl} target="_blank" rel="noopener noreferrer"
+                <a href={normalizeUrl(settings.liveStreamUrl)} target="_blank" rel="noopener noreferrer"
                   className="px-6 py-4 rounded bg-gradient-to-r from-gold to-gold-dark text-black font-sans text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(212,175,55,0.5)]">
                   <Play className="w-4 h-4" /> Watch Live Service
                 </a>
-                <a href={watch.youtubeChannelUrl} target="_blank" rel="noopener noreferrer"
+                <a href={normalizeUrl(watch.youtubeChannelUrl)} target="_blank" rel="noopener noreferrer"
                   className="px-6 py-4 rounded bg-ink border border-emerald/60 hover:border-gold text-white font-sans text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all hover:scale-[1.02]">
                   <SocialIcon platform="youtube" className="w-4 h-4" /> YouTube Channel
                 </a>

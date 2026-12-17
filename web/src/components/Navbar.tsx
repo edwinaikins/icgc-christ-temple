@@ -5,6 +5,7 @@ import Brand from './Brand';
 import { useSite } from '../context/ContentContext';
 import { hasGalleryContent } from './Gallery';
 import { ConnectLink } from './ConnectForm';
+import { normalizeUrl } from '../../../shared/links';
 
 export const NAV_ITEMS = [
   { label: 'Who We Are', id: 'who-we-are' },
@@ -53,7 +54,7 @@ export default function Navbar() {
         </div>
 
         <div className="hidden xl:flex items-center gap-3">
-          <a href={settings.liveStreamUrl} target="_blank" rel="noopener noreferrer"
+          <a href={normalizeUrl(settings.liveStreamUrl)} target="_blank" rel="noopener noreferrer"
             className="px-4 py-2.5 rounded bg-card border border-line text-gray-200 hover:text-gold hover:border-gold/50 transition-all flex items-center gap-2 hover:scale-105 font-sans text-[10px] font-black uppercase tracking-widest">
             <span className="live-dot" /> Watch Live
           </a>
@@ -80,7 +81,7 @@ export default function Navbar() {
               </button>
             ))}
             <div className="flex flex-col gap-2.5 mt-4">
-              <a href={settings.liveStreamUrl} target="_blank" rel="noopener noreferrer"
+              <a href={normalizeUrl(settings.liveStreamUrl)} target="_blank" rel="noopener noreferrer"
                 className="w-full py-3 rounded bg-card border border-line text-white font-sans text-sm font-black tracking-widest uppercase flex items-center justify-center gap-2">
                 <span className="live-dot" /> Watch Live
               </a>

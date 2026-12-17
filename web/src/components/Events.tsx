@@ -9,6 +9,7 @@ import { asset, hasBackend, sendRsvp } from '../lib/api';
 import { consumeDeepLinkId } from '../lib/share';
 import ShareButton from './ShareButton';
 import { MediaLightbox, MediaThumb } from './Media';
+import { normalizeUrl } from '../../../shared/links';
 
 const today = () => new Date().toISOString().slice(0, 10); // Accra is UTC+0
 const isPast = (e: ChurchEvent) => (e.endDate || e.date) < today();
@@ -180,7 +181,7 @@ export default function Events() {
                           <CheckCircle2 className="w-4 h-4" /> I’ll Attend
                         </button>
                       )) : e.registrationUrl ? (
-                        <a href={e.registrationUrl} target="_blank" rel="noopener noreferrer"
+                        <a href={normalizeUrl(e.registrationUrl)} target="_blank" rel="noopener noreferrer"
                           className="w-full py-3 rounded bg-gradient-to-r from-gold to-gold-dark text-black font-black tracking-widest text-xs uppercase transition-all duration-300 hover:shadow-[0_0_25px_rgba(212,175,55,0.4)] flex items-center justify-center gap-2">
                           <ExternalLink className="w-4 h-4" /> Register
                         </a>

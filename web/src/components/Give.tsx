@@ -2,6 +2,7 @@ import { Heart } from 'lucide-react';
 import { useSite } from '../context/ContentContext';
 import { Reveal } from './SectionHeader';
 import Icon from './Icon';
+import { normalizeUrl } from '../../../shared/links';
 
 export default function Give() {
   const { give } = useSite();
@@ -19,7 +20,7 @@ export default function Give() {
                 {words.slice(0, split).join(' ')} <span className="text-gold-gradient">{words.slice(split).join(' ')}</span>
               </h2>
               <p className="font-sans text-gray-300/80 leading-relaxed mb-8">{give.description}</p>
-              <a href={give.giveUrl} target="_blank" rel="noopener noreferrer"
+              <a href={normalizeUrl(give.giveUrl)} target="_blank" rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-8 py-4 rounded bg-gradient-to-r from-gold to-gold-dark text-black font-sans text-xs font-black uppercase tracking-widest transition-all hover:scale-105 hover:shadow-[0_0_30px_rgba(212,175,55,0.55)]">
                 <Heart className="w-4 h-4" /> Give Now
               </a>
