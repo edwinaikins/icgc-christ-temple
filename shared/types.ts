@@ -15,6 +15,8 @@ export interface Settings {
   logo: string;              // URL
   liveStreamUrl: string;
   connectUrl: string;        // "Let's Connect": "/connect" opens the built-in card; or an external form URL
+  /** Floating corner pop-up: 'auto' = next event (within 7 days) or else next service; 'events' = events only; 'off'. */
+  popup?: 'auto' | 'events' | 'off';
 }
 
 export interface Hero {
