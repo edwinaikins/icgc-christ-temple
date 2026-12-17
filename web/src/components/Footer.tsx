@@ -77,7 +77,7 @@ export default function Footer() {
 
         <div className="pt-10 flex flex-col md:flex-row items-center justify-between gap-5 text-xs text-gray-500">
           <span className="text-center md:text-left">{(settings.copyright?.trim() || `© 2022–{year} ${settings.parentName} – ${settings.churchName}. All rights reserved.`).replace(/\{year\}/gi, String(new Date().getFullYear()))}</span>
-          <div className="flex gap-5">{legalLinks.map((l) => <a key={l.label} href={l.url} target="_blank" rel="noopener noreferrer" className="hover:text-gold">{l.label}</a>)}</div>
+          <div className="flex gap-5">{legalLinks.filter((l) => l.url?.trim() && l.url.trim() !== '#').map((l) => <a key={l.label} href={normalizeUrl(l.url)} target="_blank" rel="noopener noreferrer" className="hover:text-gold">{l.label}</a>)}</div>
           <button onClick={() => scrollToId('hero')} aria-label="Back to top"
             className="w-11 h-11 rounded-full border border-gold/40 flex items-center justify-center text-gold hover:bg-gold hover:text-black transition-all cursor-pointer">
             <ArrowUp className="w-4 h-4" />

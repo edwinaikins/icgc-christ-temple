@@ -149,7 +149,7 @@ export const SECTIONS: SectionDef[] = [
   },
   {
     key: 'legalLinks', title: 'Legal Links', group: 'Footer', kind: 'list', itemName: 'link', titleKey: 'label',
-    description: 'Privacy, terms and refund links at the bottom of the footer.',
+    description: 'Small links at the very bottom of the footer. A link left empty (or set to #) is hidden until you add a real page.',
     fields: [t('label', 'Label', { required: true }), url('url', 'Link')],
   },
 ];
