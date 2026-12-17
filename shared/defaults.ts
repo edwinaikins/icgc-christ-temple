@@ -135,7 +135,9 @@ export const defaults: SiteContent = {
   },
 
   contact: {
-    address: ['ICGC Solic Temple', 'Teshie Bush Road, Accra, Ghana'],
+    address: ['Vange Primary School, 162 London Rd,', 'Basildon', 'SS16 4QA'],
+    mapUrl: 'https://maps.app.goo.gl/3qBQ7CWEHuudDXrW7',
+    mapPlace: 'Vange Primary School & Nursery, London Rd, Basildon SS16 4QA',
     postal: ['P.O. Box AN 7933', 'Accra-North, Ghana'],
     phones: ['+233 552 010 444', '+233 552 010 333'],
     email: 'icgc@centralgospel.com',

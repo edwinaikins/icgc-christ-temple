@@ -168,6 +168,14 @@ async function initDb() {
     WHERE section = 'resources' AND data::text LIKE '%ct.centralgospel.com/prayer-request%';
   `);
 
+  // Add the church's Google Maps location to contact details saved before maps existed.
+  await q.query(`
+    UPDATE cms_sections SET data = data || jsonb_build_object(
+      'mapUrl', 'https://maps.app.goo.gl/3qBQ7CWEHuudDXrW7',
+      'mapPlace', 'Vange Primary School & Nursery, London Rd, Basildon SS16 4QA')
+    WHERE section = 'contact' AND NOT data ? 'mapUrl';
+  `);
+
   // First boot: create the initial admin from env, if no users exist.
   const { rows } = await q.query('SELECT count(*)::int AS n FROM admin_users');
   if (rows[0].n === 0) {

@@ -121,6 +121,11 @@ export interface Contact {
   postal: string[];
   phones: string[];
   email: string;
+  /** Google Maps link for “Get directions” (any share link works). */
+  mapUrl?: string;
+  /** What the embedded map searches for, e.g. “Vange Primary School, Basildon SS16 4QA”. Falls back to the address. */
+  mapPlace?: string;
+  /** Optional: src (or whole <iframe>) from Google Maps → Share → Embed a map. Overrides mapPlace. */
   mapEmbedUrl?: string;
 }
 

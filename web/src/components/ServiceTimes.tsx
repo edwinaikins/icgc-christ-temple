@@ -2,6 +2,7 @@ import { useSite } from '../context/ContentContext';
 import SectionHeader, { Reveal } from './SectionHeader';
 import Icon from './Icon';
 import { MapPin } from 'lucide-react';
+import { directionsUrl } from '../lib/map';
 
 export default function ServiceTimes() {
   const { services, contact } = useSite();
@@ -31,9 +32,10 @@ export default function ServiceTimes() {
             </Reveal>
           ))}
         </div>
-        <p className="mt-8 flex items-center justify-center md:justify-start gap-2 text-sm text-gray-400">
-          <MapPin className="w-4 h-4 text-gold" /> {contact.address.join(', ')}
-        </p>
+        <a href={directionsUrl(contact) || '#location'} target="_blank" rel="noopener noreferrer"
+          className="mt-8 flex w-fit mx-auto md:mx-0 items-center gap-2 text-sm text-gray-400 hover:text-gold transition-colors">
+          <MapPin className="w-4 h-4 text-gold" /> {contact.address.join(' ')} <span className="text-gold text-xs font-bold uppercase tracking-widest">· Directions</span>
+        </a>
       </div>
     </section>
   );

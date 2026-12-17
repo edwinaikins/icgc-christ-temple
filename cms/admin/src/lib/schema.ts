@@ -123,6 +123,9 @@ export const SECTIONS: SectionDef[] = [
     fields: [
       { key: 'address', label: 'Address', type: 'lines', help: 'One line per row.' }, { key: 'postal', label: 'Postal address', type: 'lines' },
       { key: 'phones', label: 'Phone numbers', type: 'lines', help: 'One number per row.' }, { key: 'email', label: 'Email', type: 'email' },
+      url('mapUrl', 'Google Maps link', 'Used for the “Get directions” button. In Google Maps, tap Share and paste the link here.'),
+      t('mapPlace', 'Place shown on the map', { placeholder: 'Vange Primary School & Nursery, London Rd, Basildon SS16 4QA', help: 'What the map on the website points at — a place name and postcode works best. Leave empty to use the address.' }),
+      ta('mapEmbedUrl', 'Custom map embed (optional)', 'Advanced: paste the code from Google Maps → Share → Embed a map to pin an exact spot. Overrides the place above.'),
     ],
   },
   {

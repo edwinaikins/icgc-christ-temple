@@ -3,6 +3,7 @@ import { CheckCircle2, Loader2, Mail, Mailbox, MapPin, Phone, Send } from 'lucid
 import { useSite } from '../context/ContentContext';
 import { hasBackend, sendContactMessage } from '../lib/api';
 import SectionHeader, { Reveal } from './SectionHeader';
+import LocationMap from './LocationMap';
 
 const SUBJECTS = ['General Enquiry', 'Prayer', 'Counselling', 'Membership', 'Partnership'];
 const input = 'w-full bg-ink border border-line rounded px-4 py-3 text-sm text-white placeholder:text-gray-600 focus:outline-none focus:border-gold focus:ring-2 focus:ring-gold/10 transition-all';
@@ -105,6 +106,7 @@ export default function Contact() {
             </form>
           </Reveal>
         </div>
+        <LocationMap />
       </div>
     </section>
   );
