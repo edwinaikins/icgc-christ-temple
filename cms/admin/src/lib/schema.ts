@@ -42,6 +42,7 @@ export const SECTIONS: SectionDef[] = [
       t('churchName', 'Church name', { required: true }), t('parentName', 'Parent church'), t('shortTag', 'Tagline under the name'),
       { key: 'logo', label: 'Logo', type: 'image', help: 'Transparent PNG works best.' },
       url('liveStreamUrl', 'Live stream link'), { key: 'connectUrl', label: '“Let’s Connect” link', type: 'text', help: 'Leave as /connect to use the built-in card (responses appear under Let’s Connect). Or paste an external form link.' },
+      t('copyright', 'Footer copyright line', { placeholder: '© 2022–{year} International Central Gospel Church – Solic Temple. All rights reserved.', help: 'Write {year} where the current year should go — it updates by itself every January. Leave empty for the automatic line.' }),
       { key: 'popup', label: 'Floating pop-up (bottom corner)', type: 'select', options: [
         { value: 'auto', label: 'Next event, or else the next service' },
         { value: 'events', label: 'Only events (hide when none in the next 7 days)' },

@@ -17,6 +17,8 @@ export interface Settings {
   connectUrl: string;        // "Let's Connect": "/connect" opens the built-in card; or an external form URL
   /** Floating corner pop-up: 'auto' = next event (within 7 days) or else next service; 'events' = events only; 'off'. */
   popup?: 'auto' | 'events' | 'off';
+  /** Footer copyright line. {year} becomes the current year. Empty = automatic. */
+  copyright?: string;
 }
 
 export interface Hero {
